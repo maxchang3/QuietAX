@@ -1,0 +1,84 @@
+name: Build QuietAX
+description: Test QuietAX and package a verified Release build for macOS
+inputs:
+  tag:
+    description: Release tag to verify against the project version
+    required: false
+    default: ""
+outputs:
+  version:
+    description: Marketing version from project.yml
+    value: ${{ steps.version.outputs.version }}
+runs:
+  using: composite
+  steps:
+    - name: Check project version
+      id: version
+      shell: bash
+      env:
+        TAG: ${{ inputs.tag }}
+      run: |
+        VERSION=$(sed -n 's/^ *MARKETING_VERSION: "\([^"]*\)".*/\1/p' project.yml)
+        if [[ -z "$VERSION" || ( -n "$TAG" && "${TAG#v}" != "$VERSION" ) ]]; then
+          echo "::error::Invalid project version ($VERSION) or mismatched tag ($TAG)"
+          exit 1
+        fi
+        echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+
+    - uses: maxim-lobanov/setup-xcode@v1.7.0
+      with:
+        xcode-version: "27.2"
+
+    - name: Cache Homebrew downloads
+      uses: actions/cache@v6
+      with:
+        path: ~/Library/Caches/Homebrew
+        key: brew-${{ runner.os }}-${{ runner.arch }}-xcodegen
+        restore-keys: brew-${{ runner.os }}-${{ runner.arch }}-
+
+    - name: Generate Xcode project
+      shell: bash
+      run: |
+        HOMEBREW_NO_AUTO_UPDATE=1 brew install xcodegen
+        xcodegen generate
+
+    - name: Test
+      shell: bash
+      run: |
+        xcodebuild test \
+          -project QuietAX.xcodeproj \
+          -scheme QuietAX \
+          -destination 'platform=macOS' \
+          -derivedDataPath DerivedData
+
+    - name: Build release app
+      shell: bash
+      env:
+        TAG: ${{ inputs.tag }}
+        VERSION: ${{ steps.version.outputs.version }}
+      run: |
+        settings=()
+        if [[ -n "$TAG" ]]; then
+          settings=(MARKETING_VERSION="$VERSION" CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER")
+        fi
+        xcodebuild build \
+          -project QuietAX.xcodeproj \
+          -scheme QuietAX \
+          -configuration Release \
+          -destination 'platform=macOS,arch=arm64' \
+          -derivedDataPath DerivedData "${settings[@]}"
+        codesign --verify --strict --verbose=2 DerivedData/Build/Products/Release/QuietAX.app
+
+    - name: Package
+      shell: bash
+      env:
+        VERSION: ${{ steps.version.outputs.version }}
+      run: |
+        APP=DerivedData/Build/Products/Release/QuietAX.app
+        mkdir -p dist
+        mkdir stage
+        ditto -c -k --keepParent "$APP" "dist/QuietAX-$VERSION.zip"
+        ditto "$APP" stage/QuietAX.app
+        ln -s /Applications stage/Applications
+        hdiutil create -volname QuietAX -srcfolder stage -ov -format UDZO \
+          "dist/QuietAX-$VERSION.dmg"

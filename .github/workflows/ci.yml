@@ -1,0 +1,37 @@
+name: CI
+
+on:
+  push:
+    branches: ["**"]
+    paths-ignore:
+      - "**.md"
+      - "LICENSE"
+  pull_request:
+    paths-ignore:
+      - "**.md"
+      - "LICENSE"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: xcode-27
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: ./.github/actions/build-quietax
+        id: build
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v7
+        with:
+          name: QuietAX-${{ steps.build.outputs.version }}
+          path: |
+            dist/QuietAX-${{ steps.build.outputs.version }}.dmg
+            dist/QuietAX-${{ steps.build.outputs.version }}.zip

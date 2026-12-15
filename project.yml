@@ -1,0 +1,56 @@
+name: QuietAX
+options:
+  createIntermediateGroups: true
+  defaultConfig: Debug
+  deploymentTarget:
+    macOS: "26.3"
+settings:
+  base:
+    CODE_SIGN_IDENTITY: "-"
+    CODE_SIGN_STYLE: Manual
+    CURRENT_PROJECT_VERSION: "1"
+    DEVELOPMENT_TEAM: ""
+    ENABLE_HARDENED_RUNTIME: NO
+    MARKETING_VERSION: "0.0.1" # x-release-please-version
+    MACOSX_DEPLOYMENT_TARGET: "26.3"
+    SWIFT_VERSION: "5.0"
+targets:
+  QuietAX:
+    type: application
+    platform: macOS
+    sources:
+      - path: Sources/QuietAX
+      - path: Resources/QuietAX.icns
+        buildPhase: resources
+      - path: Resources/Localizable.xcstrings
+        buildPhase: resources
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: NO
+        INFOPLIST_FILE: Info.plist
+        PRODUCT_BUNDLE_IDENTIFIER: me.maxchang.quietax
+        PRODUCT_NAME: QuietAX
+  QuietAXTests:
+    type: bundle.unit-test
+    platform: macOS
+    sources:
+      - path: Sources/QuietAX/Core
+      - path: Tests/QuietAXTests
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        PRODUCT_BUNDLE_IDENTIFIER: me.maxchang.quietax.tests
+schemes:
+  QuietAX:
+    build:
+      targets:
+        QuietAX: all
+        QuietAXTests: [test]
+    run:
+      config: Debug
+    test:
+      config: Debug
+      targets:
+        - QuietAXTests
+    archive:
+      config: Release

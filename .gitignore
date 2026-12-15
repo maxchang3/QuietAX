@@ -1,0 +1,9 @@
+.DS_Store
+.build/
+build/
+DerivedData/
+dist/
+*.xcodeproj
+*.xcuserstate
+xcuserdata/
+QuietAX.app/
