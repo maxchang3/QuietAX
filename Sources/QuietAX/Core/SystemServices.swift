@@ -179,7 +179,7 @@ struct SystemUnlockProbe: UnlockProbing {
   }
 }
 
-enum StatusItemEvent: Equatable {
+enum StatusItemEvent: String {
   case preferencesChanged
   case hiddenClientsChanged
   case eventTapAdded

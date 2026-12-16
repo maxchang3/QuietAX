@@ -149,7 +149,7 @@ struct Panel: View {
 
   @ViewBuilder private var primaryAction: some View {
     if model.report.ready {
-      Button("Hide Once") { model.start(.hide) }
+      Button("Hide Once") { model.start(.hide(.manual)) }
     } else {
       Button("Recheck") { model.start(.check) }
     }

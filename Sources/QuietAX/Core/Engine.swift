@@ -1,6 +1,7 @@
 import CoreFoundation
 import Darwin
 import Foundation
+import os
 
 let agentID = "com.apple.accessibility.AXVisualSupportAgent"
 let hostKey = "NSStatusItem VisibleCC Item-0"
@@ -186,7 +187,18 @@ final class DefaultsStore: Store, AccessProbing {
   }
 }
 
-enum Operation { case check, hide, show }
+let autoHideLog = Logger(subsystem: "me.maxchang.quietax", category: "autoHide")
+
+enum HideReason: String {
+  case manual, toggle, login, accessGranted, configuration
+  case unlock, preferencesChanged, eventTap, liveActivity
+}
+
+enum Operation: Equatable {
+  case check
+  case hide(HideReason)
+  case show
+}
 
 struct Report {
   var ready = false
@@ -208,10 +220,10 @@ final class Engine {
   private func execute(_ op: Operation) throws -> Report {
     let t = try store.read()
     let h = try store.host()
-    if op == .check {
+    switch op {
+    case .check:
       return Report(ready: true, needsHide: t.allowed != false || h != false, detail: L("Ready."))
-    }
-    if op == .show {
+    case .show:
       if h != nil {
         try store.setHost(nil)
       }
@@ -222,6 +234,11 @@ final class Engine {
         throw Problem(L("Could not verify menu bar settings."))
       }
       return Report(ready: true, detail: L("Shown."))
+    case .hide(let reason):
+      let allowed = t.allowed.map(String.init) ?? "missing"
+      autoHideLog.notice(
+        "hide started reason=\(reason.rawValue, privacy: .public) allowed=\(allowed, privacy: .public)"
+      )
     }
     if h != false {
       try store.setHost(false)
@@ -249,11 +266,25 @@ final class Engine {
   }
 
   func run(_ op: Operation) -> Report {
-    do { return try execute(op) } catch {
-      return Report(
+    let started = DispatchTime.now()
+    let result: Report
+    do {
+      result = try execute(op)
+    } catch {
+      result = Report(
         detail: error.localizedDescription,
         failed: true, accessIssue: error as? AccessIssue)
     }
+    if case .hide(let reason) = op {
+      let ms = (DispatchTime.now().uptimeNanoseconds - started.uptimeNanoseconds) / 1_000_000
+      autoHideLog.notice(
+        "hide finished, failed=\(result.failed) reason=\(reason.rawValue, privacy: .public) durationMs=\(ms) detail=\(result.detail, privacy: .public)"
+      )
+    } else if op == .show {
+      autoHideLog.notice(
+        "show finished, failed=\(result.failed) detail=\(result.detail, privacy: .public)")
+    }
+    return result
   }
 
   @discardableResult

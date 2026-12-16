@@ -28,7 +28,7 @@ private final class ModelRig {
     launchedAtLogin: Bool = false,
     unlockSnapshot: UnlockSnapshot = UnlockSnapshot(
       lockWindowVisible: false, statusItemAutosavePresent: true),
-    unlockTimeout: TimeInterval = PanelModel.unlockTimeoutSeconds,
+    unlockTimeout: TimeInterval = AutoHideCoordinator.unlockTimeoutSeconds,
     cycleSettle: TimeInterval = 0,
     now: @escaping () -> Date = Date.init
   ) throws {
@@ -173,7 +173,7 @@ struct PanelModelTests {
     let rig = try await readyRig()
     rig.model.setAutoHide(true)
     let initial = rig.store.writes
-    rig.model.unlock(rig.event)
+    rig.model.coordinator.unlock(rig.event)
     try await Task.sleep(for: .milliseconds(450))
     #expect(rig.store.writes == initial)
   }
@@ -182,8 +182,8 @@ struct PanelModelTests {
     let rig = try await readyRig()
     rig.model.setAutoHide(true)
     let initial = rig.store.writes
-    rig.model.lock(rig.event)
-    rig.model.unlock(rig.event)
+    rig.model.coordinator.lock(rig.event)
+    rig.model.coordinator.unlock(rig.event)
     rig.model.setAutoHide(false)
     try await Task.sleep(for: .milliseconds(450))
     #expect(!rig.model.monitoring && rig.store.writes == initial + 1 && rig.store.t.allowed == true)
@@ -193,9 +193,9 @@ struct PanelModelTests {
     let rig = try await readyRig()
     rig.model.setAutoHide(true)
     let initial = rig.store.writes
-    rig.model.lock(rig.event)
-    rig.model.unlock(rig.event)
-    rig.model.lock(rig.event)
+    rig.model.coordinator.lock(rig.event)
+    rig.model.coordinator.unlock(rig.event)
+    rig.model.coordinator.lock(rig.event)
     try await Task.sleep(for: .milliseconds(450))
     #expect(rig.store.writes == initial + 1 && rig.store.t.allowed == true)
   }
@@ -204,9 +204,9 @@ struct PanelModelTests {
     let rig = try await readyRig()
     rig.model.setAutoHide(true)
     let initial = rig.store.writes
-    rig.model.lock(rig.event)
-    rig.model.unlock(rig.event)
-    rig.model.sleep(rig.event)
+    rig.model.coordinator.lock(rig.event)
+    rig.model.coordinator.unlock(rig.event)
+    rig.model.coordinator.sleep(rig.event)
     try await Task.sleep(for: .milliseconds(450))
     #expect(rig.store.writes == initial + 1 && rig.store.t.allowed == true)
   }
@@ -217,8 +217,8 @@ struct PanelModelTests {
     rig.model.setAutoHide(true)
     let initial = rig.store.writes
     let start = ContinuousClock.now
-    rig.model.lock(rig.event)
-    rig.model.unlock(rig.event)
+    rig.model.coordinator.lock(rig.event)
+    rig.model.coordinator.unlock(rig.event)
     try await waitUntil { rig.store.writes == initial + 2 && !rig.model.busy }
     let elapsed = start.duration(to: ContinuousClock.now)
     #expect(elapsed >= .milliseconds(250))
@@ -229,13 +229,71 @@ struct PanelModelTests {
     #expect(rig.model.monitoring)
   }
 
+  @Test func liveActivityChangeCannotReplaceUnlockFallback() async throws {
+    let rig = try await readyRig(autoHide: true)
+    rig.model.coordinator.lock(rig.event)
+    rig.model.coordinator.unlock(rig.event)
+    // The autosave entry stays present, so only the unlock fallback can hide it.
+    rig.statusObserver.emit(.hiddenClientsChanged)
+
+    try await waitUntil(.seconds(1)) { rig.store.writes == 2 && !rig.model.busy }
+    #expect(rig.store.writes == 2 && rig.store.t.allowed == false)
+  }
+
+  @Test func liveActivityChangeCannotReplaceScheduledEventTapHide() async throws {
+    let rig = try ModelRig(
+      autoHide: true,
+      unlockSnapshot: UnlockSnapshot(lockWindowVisible: false, statusItemAutosavePresent: false))
+    rig.model.start(.check)
+    try await waitUntil { rig.model.monitoring && !rig.model.busy }
+    rig.unlockProbe.snapshot = UnlockSnapshot(
+      lockWindowVisible: false, statusItemAutosavePresent: true)
+    rig.statusObserver.emit(.eventTapAdded)
+    // Deliver both notifications on the same main actor turn, before the settle delay.
+    rig.statusObserver.emit(.hiddenClientsChanged)
+
+    try await waitUntil(.seconds(1)) { rig.store.writes == 2 && !rig.model.busy }
+    #expect(rig.store.writes == 2 && rig.store.t.allowed == false)
+  }
+
+  @Test func preferencesBurstDuringHideProducesOnlyOneRoundTrip() async throws {
+    let rig = try await readyRig(autoHide: true)
+    for _ in 0..<5 { rig.statusObserver.emit(.preferencesChanged) }
+    try await waitUntil { !rig.model.busy }
+    #expect(rig.store.writes == 2 && rig.store.t.allowed == false)
+  }
+
+  @Test func watchRemembersBriefDisappearanceBetweenPolls() async throws {
+    let rig = try await readyRig(autoHide: true)
+    rig.statusObserver.emit(.hiddenClientsChanged)
+    rig.unlockProbe.snapshot = UnlockSnapshot(
+      lockWindowVisible: false, statusItemAutosavePresent: false)
+    rig.statusObserver.emit(.preferencesChanged)
+    rig.unlockProbe.snapshot = UnlockSnapshot(
+      lockWindowVisible: false, statusItemAutosavePresent: true)
+    rig.statusObserver.emit(.eventTapAdded)
+
+    try await waitUntil { rig.store.writes == 2 && !rig.model.busy }
+    #expect(rig.store.writes == 2 && rig.store.t.allowed == false)
+  }
+
+  @Test func relockCancelsHideQueuedBehindMenuBarRestart() async throws {
+    let rig = try await readyRig(autoHide: true)
+    rig.model.restartMenuBar {}
+    rig.statusObserver.emit(.preferencesChanged)
+    rig.model.coordinator.lock(rig.event)
+    rig.statusObserver.emit(.preferencesChanged)
+    try await waitUntil { !rig.model.busy && rig.store.writes >= 1 }
+    #expect(rig.store.writes == 1 && rig.store.t.allowed == true)
+  }
+
   @Test func manualActionReplacesPendingTimer() async throws {
     let rig = try await readyRig()
     rig.model.setAutoHide(true)
     let initial = rig.store.writes
-    rig.model.lock(rig.event)
-    rig.model.unlock(rig.event)
-    rig.model.start(.hide)
+    rig.model.coordinator.lock(rig.event)
+    rig.model.coordinator.unlock(rig.event)
+    rig.model.start(.hide(.manual))
     try await waitUntil { rig.store.writes == initial + 2 && !rig.model.busy }
     try await Task.sleep(for: .milliseconds(450))
     #expect(rig.store.writes == initial + 2)
@@ -245,7 +303,7 @@ struct PanelModelTests {
     let rig = try await readyRig()
     rig.model.setAutoHide(true)
     rig.store.fail = true
-    rig.model.start(.hide)
+    rig.model.start(.hide(.manual))
     try await waitUntil { !rig.model.busy && rig.model.report.failed }
     #expect(rig.model.report.failed && !rig.model.monitoring)
     #expect(rig.model.autoHide)
@@ -334,8 +392,8 @@ struct PanelModelTests {
     let rig = try await readyRig()
     rig.model.setAutoHide(true)
     let initial = rig.store.writes
-    rig.model.sleep(rig.event)
-    rig.model.unlock(rig.event)
+    rig.model.coordinator.sleep(rig.event)
+    rig.model.coordinator.unlock(rig.event)
     try await waitUntil { rig.store.writes == initial + 2 && !rig.model.busy }
     #expect(rig.store.writes == initial + 2 && rig.model.monitoring)
   }
@@ -349,9 +407,9 @@ struct PanelModelTests {
     rig.model.setAutoHide(true)
     let initial = rig.store.writes
 
-    rig.model.lock(rig.event)
+    rig.model.coordinator.lock(rig.event)
     try await waitUntil { rig.store.writes == initial + 1 && rig.store.t.allowed == true }
-    rig.model.unlock(rig.event)
+    rig.model.coordinator.unlock(rig.event)
     try await Task.sleep(for: .milliseconds(60))
     #expect(rig.store.writes == initial + 1 && rig.store.t.allowed == true)
 
@@ -380,9 +438,9 @@ struct PanelModelTests {
     rig.model.setAutoHide(true)
     let initial = rig.store.writes
 
-    rig.model.lock(rig.event)
+    rig.model.coordinator.lock(rig.event)
     try await waitUntil { rig.store.writes == initial + 1 && rig.store.t.allowed == true }
-    rig.model.unlock(rig.event)
+    rig.model.coordinator.unlock(rig.event)
     try await Task.sleep(for: .milliseconds(220))
     #expect(rig.store.writes == initial + 1 && rig.store.t.allowed == true)
   }
@@ -426,7 +484,7 @@ struct PanelModelTests {
     let initial = rig.store.writes
 
     // Simulate a fast unlock hide completing at t=0.
-    rig.model.start(.hide)
+    rig.model.start(.hide(.manual))
     try await waitUntil { rig.store.writes == initial + 2 && !rig.model.busy }
 
     // 5s later cfprefsd flushes AXVisualSupportAgent.plist -> ignored as echo of our own hide.

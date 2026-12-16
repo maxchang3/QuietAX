@@ -19,7 +19,7 @@ struct EngineTests {
 
   @Test func hideInsertsMissingRecordAndSetsHostOff() throws {
     let (engine, store, _, _) = try makeEngine()
-    let report = engine.run(.hide)
+    let report = engine.run(.hide(.manual))
     #expect(report.ready && !report.failed)
     #expect(store.h == false && store.t.allowed == false)
     #expect(store.writes == 2)
@@ -29,7 +29,7 @@ struct EngineTests {
     let (engine, store, _, ready) = try makeEngine()
     store.t = ready
     store.h = false
-    let report = engine.run(.hide)
+    let report = engine.run(.hide(.manual))
     #expect(report.ready && !report.failed)
     #expect(store.t.matches(ready) && store.t.allowed == false)
     #expect(store.writes == 2)
@@ -39,7 +39,7 @@ struct EngineTests {
     let (engine, store, _, ready) = try makeEngine()
     store.t = try ready.withValue(true)
     store.h = false
-    let report = engine.run(.hide)
+    let report = engine.run(.hide(.manual))
     #expect(report.ready && !report.failed)
     #expect(store.t.allowed == false)
     #expect(store.writes == 1)
@@ -156,7 +156,7 @@ struct EngineTests {
       rows[3]["isAllowed"] = false
       s.t = try Table(binary(rows))
     }
-    let report = engine.run(.hide)
+    let report = engine.run(.hide(.manual))
     #expect(report.ready && !report.failed)
     #expect(store.t.allowed == false)
     #expect(boolean(store.t.entries[3]["isAllowed"]) == false)
@@ -167,7 +167,7 @@ struct EngineTests {
     store.t = ready
     store.h = false
     store.failOnWriteNumber = 2
-    let report = engine.run(.hide)
+    let report = engine.run(.hide(.manual))
     #expect(report.failed)
     #expect(store.t.allowed == false)
   }
@@ -177,7 +177,7 @@ struct EngineTests {
     store.t = ready
     store.h = false
     store.fail = true
-    let report = engine.run(.hide)
+    let report = engine.run(.hide(.manual))
     #expect(report.failed)
     #expect(store.t.data == ready.data && store.writes == 0)
   }
