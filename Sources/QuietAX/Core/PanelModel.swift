@@ -19,6 +19,7 @@ final class PanelModel: NSObject, ObservableObject {
   @Published private(set) var autoHide: Bool
   @Published private(set) var launchAtLogin = false
   @Published private(set) var loginItemError: String?
+  @Published private(set) var menuBarRestartError: String?
 
   let installNeedsMove: Bool
 
@@ -311,6 +312,21 @@ final class PanelModel: NSObject, ObservableObject {
     if busy { queued = true } else { start(.hide) }
   }
 
+  func restartMenuBar(using restart: @escaping () throws -> Void) {
+    guard report.ready, !showsAccessGuide, !busy, !quitting else { return }
+    busy = true
+    menuBarRestartError = nil
+    worker.async {
+      let result = Result { try restart() }
+      DispatchQueue.main.async {
+        if case .failure(let error) = result {
+          self.menuBarRestartError = error.localizedDescription
+        }
+        self.finishOperation()
+      }
+    }
+  }
+
   func start(_ operation: Operation) {
     guard !busy, !quitting else { return }
     if operation != .check { cancel(keepLock: true) }
@@ -318,7 +334,6 @@ final class PanelModel: NSObject, ObservableObject {
     worker.async { [engine] in
       let result = engine.run(operation)
       DispatchQueue.main.async {
-        self.busy = false
         self.report = result
         self.refreshAccess()
         self.refreshLoginItem()
@@ -351,15 +366,20 @@ final class PanelModel: NSObject, ObservableObject {
           operation == .check && result.ready
           && ((self.autoHide && (result.needsHide || needsLoginHide))
             || self.defaults.bool(forKey: Self.pendingHideAfterGrantKey))
-        if self.quitting {
-          NSApp.reply(toApplicationShouldTerminate: true)
-        } else if shouldHideAfterCheck {
-          self.defaults.removeObject(forKey: Self.pendingHideAfterGrantKey)
-          self.start(.hide)
-        } else if self.queued && self.monitoring {
-          self.start(.hide)
-        }
+        self.finishOperation(shouldHideAfterCheck: shouldHideAfterCheck)
       }
+    }
+  }
+
+  private func finishOperation(shouldHideAfterCheck: Bool = false) {
+    busy = false
+    if quitting {
+      NSApp.reply(toApplicationShouldTerminate: true)
+    } else if shouldHideAfterCheck {
+      defaults.removeObject(forKey: Self.pendingHideAfterGrantKey)
+      start(.hide)
+    } else if queued && monitoring {
+      start(.hide)
     }
   }
 

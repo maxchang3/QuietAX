@@ -15,7 +15,13 @@ Hide the "System & App Protection Override" (`AXVisualSupportAgent`) icon from t
    - Right-click **QuietAX.app** in Finder → **Open** → **Open**
    - Go to **System Settings → Privacy & Security** and click **Open Anyway**
    - Run in Terminal: `xattr -dr com.apple.quarantine /Applications/QuietAX.app`
-3. When prompted, go to **System Settings → Privacy & Security → Full Disk Access**, click `+` at the bottom of the list, and add **QuietAX**.
+3. If QuietAX asks for access to Control Center settings, open **System Settings → Privacy & Security → Full Disk Access**. Add **QuietAX** and turn it on.
+
+## What if the icon stays visible?
+
+If the standalone menu bar icon stays visible, try **Hide Once**. If that doesn't work, click **Icon still visible?** below the main switch and confirm **Restart Menu Bar**. QuietAX will request a restart of `MenuBarAgent` for your account. All menu bar icons may briefly disappear. Once they return, try **Hide Once** again.
+
+QuietAX never restarts the menu bar automatically. Restarting it won't hide the blue Live Activity.
 
 ## Usage
 

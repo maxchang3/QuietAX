@@ -70,6 +70,44 @@ private func readyRig(autoHide: Bool = false) async throws -> ModelRig {
 @MainActor
 @Suite("PanelModel")
 struct PanelModelTests {
+  @Test func menuBarRestartRunsOnceWithoutChangingVisibilityOrMonitoring() async throws {
+    let rig = try await readyRig(autoHide: true)
+    let writes = rig.store.writes
+    var requests = 0
+    rig.model.restartMenuBar { requests += 1 }
+    #expect(rig.model.busy)
+    rig.model.restartMenuBar { requests += 1 }
+    try await waitUntil { !rig.model.busy }
+    #expect(requests == 1 && rig.model.menuBarRestartError == nil)
+    #expect(rig.model.autoHide && rig.model.monitoring && rig.statusObserver.active)
+    #expect(rig.store.writes == writes)
+  }
+
+  @Test func menuBarRestartFailureAllowsRetryAndPreservesQueuedHide() async throws {
+    let rig = try await readyRig(autoHide: true)
+    rig.model.restartMenuBar { throw Problem("restart failed") }
+    try await waitUntil { !rig.model.busy }
+    #expect(rig.model.menuBarRestartError == "restart failed")
+    #expect(rig.model.report.ready && rig.model.monitoring && !rig.model.showsAccessGuide)
+
+    let writes = rig.store.writes
+    rig.model.restartMenuBar {}
+    rig.statusObserver.emit(.preferencesChanged)
+    try await waitUntil { !rig.model.busy && rig.store.writes > writes }
+    #expect(rig.model.menuBarRestartError == nil)
+    #expect(rig.store.writes == writes + 2 && rig.store.t.allowed == false)
+  }
+
+  @Test func menuBarRestartUnavailableDuringAccessSetup() async throws {
+    let rig = try ModelRig(fileAccess: .denied)
+    rig.store.blocked = .read
+    rig.model.start(.check)
+    try await waitUntil { !rig.model.busy }
+    #expect(rig.model.showsAccessGuide)
+    rig.model.restartMenuBar { Issue.record("Unexpected menu bar restart") }
+    #expect(!rig.model.busy)
+  }
+
   @Test func autoHideEnabledByDefaultAndCanBeDisabled() async throws {
     let rig = try ModelRig(autoHide: nil)
     rig.model.start(.check)

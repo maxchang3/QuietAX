@@ -1,6 +1,28 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "Cancel": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "キャンセル"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "取消"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "取消"
+          }
+        }
+      }
+    },
     "Cannot change Launch at Login.": {
       "localizations": {
         "ja": {
@@ -177,6 +199,28 @@
         }
       }
     },
+    "Could not restart the menu bar.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "メニューバーを再起動できませんでした。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法重启菜单栏。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無法重新啟動選單列。"
+          }
+        }
+      }
+    },
     "Could not verify menu bar settings.": {
       "localizations": {
         "ja": {
@@ -309,6 +353,50 @@
         }
       }
     },
+    "Icon still visible?": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アイコンが消えない場合"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "图标仍可见？"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "圖示仍然可見？"
+          }
+        }
+      }
+    },
+    "If Hide Once didn’t work, try restarting the menu bar. All menu bar icons may briefly disappear. This won’t hide the blue Live Activity.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「今回だけ隠す」をクリックしてもアイコンが消えない場合は、メニューバーを再起動してみてください。メニューバーのすべてのアイコンが一時的に消えることがあります。青いライブアクティビティは非表示になりません。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "如果点按「隐藏一次」后图标仍然可见，可以尝试重启菜单栏。所有菜单栏图标可能会短暂消失。此操作无法隐藏蓝色实时活动。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "如果按下「隱藏一次」後圖示仍然可見，可以嘗試重新啟動選單列。所有選單列圖示可能會短暫消失。此操作無法隱藏藍色即時動態。"
+          }
+        }
+      }
+    },
     "Launch at Login": {
       "localizations": {
         "ja": {
@@ -371,28 +459,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "找不到有效的選單列列表，請檢查選單列設定。"
-          }
-        }
-      }
-    },
-    "Click + in Full Disk Access to add QuietAX.": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "「フルディスクアクセス」で「＋」をクリックし、QuietAX を追加してください。"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "请在「完全磁盘访问权限」中点 + 添加 QuietAX。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "僅用於切換「控制中心」選單列開關。請在「完全磁碟存取權限」中按 + 加入 QuietAX。"
           }
         }
       }
@@ -551,6 +617,50 @@
         }
       }
     },
+    "Restart Menu Bar": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "メニューバーを再起動"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重启菜单栏"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重新啟動選單列"
+          }
+        }
+      }
+    },
+    "Restart the menu bar?": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "メニューバーを再起動しますか？"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "要重启菜单栏吗？"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "要重新啟動選單列嗎？"
+          }
+        }
+      }
+    },
     "Show in Finder": {
       "localizations": {
         "ja": {
@@ -679,6 +789,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "選單列記錄格式已變更。"
+          }
+        }
+      }
+    },
+    "To change Control Center settings, enable QuietAX in Full Disk Access.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "コントロールセンターの設定を変更するには、「フルディスクアクセス」で QuietAX を許可してください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请在「完全磁盘访问权限」中允许 QuietAX 访问控制中心设置。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "請在「完全磁碟存取權限」中允許 QuietAX 存取控制中心設定。"
           }
         }
       }

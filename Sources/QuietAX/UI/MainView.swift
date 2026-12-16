@@ -3,6 +3,7 @@ import SwiftUI
 
 struct Panel: View {
   @ObservedObject var model: PanelModel
+  @State private var confirmingMenuBarRestart = false
   private let previewStart = Date()
 
   var body: some View {
@@ -52,7 +53,7 @@ struct Panel: View {
         }
       } else {
         Text(
-          "Click + in Full Disk Access to add QuietAX."
+          "To change Control Center settings, enable QuietAX in Full Disk Access."
         )
         .font(.callout)
         .foregroundStyle(.secondary)
@@ -82,7 +83,30 @@ struct Panel: View {
       .controlSize(.large)
       .disabled(!model.report.ready || model.busy)
       .frame(maxWidth: .infinity)
-      .padding(.vertical, 8)
+      .padding(.top, 8)
+
+      if model.report.ready {
+        Button("Icon still visible?") { confirmingMenuBarRestart = true }
+          .buttonStyle(.link)
+          .disabled(model.busy)
+          .alert("Restart the menu bar?", isPresented: $confirmingMenuBarRestart) {
+            Button("Cancel", role: .cancel) {}
+            Button("Restart Menu Bar", role: .destructive) {
+              model.restartMenuBar(using: MenuBar.restart)
+            }
+          } message: {
+            Text(
+              "If Hide Once didn’t work, try restarting the menu bar. All menu bar icons may briefly disappear. This won’t hide the blue Live Activity."
+            )
+          }
+        if let error = model.menuBarRestartError {
+          Text(error)
+            .font(.caption)
+            .foregroundStyle(.orange)
+            .multilineTextAlignment(.center)
+            .fixedSize(horizontal: false, vertical: true)
+        }
+      }
 
       if model.report.failed {
         Text(model.report.detail)

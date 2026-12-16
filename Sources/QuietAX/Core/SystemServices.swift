@@ -116,6 +116,19 @@ enum Installation {
   }
 }
 
+enum MenuBar {
+  static func restart() throws {
+    let process = Process()
+    process.executableURL = URL(fileURLWithPath: "/usr/bin/killall")
+    process.arguments = ["-u", NSUserName(), "-c", "MenuBarAgent"]
+    try process.run()
+    process.waitUntilExit()
+    guard process.terminationReason == .exit, process.terminationStatus == 0 else {
+      throw Problem(L("Could not restart the menu bar."))
+    }
+  }
+}
+
 enum Relaunch {
   static func quitAndReopen() {
     let process = Process()
