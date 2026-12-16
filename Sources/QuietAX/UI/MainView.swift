@@ -5,7 +5,7 @@ struct Panel: View {
   @ObservedObject var model: PanelModel
   @State private var confirmingMenuBarRestart = false
   @State private var copying = false
-  @State private var copyResult: LocalizedStringKey?
+  @State private var copyFailed = false
 
   var body: some View {
     VStack(alignment: .leading, spacing: 14) {
@@ -16,26 +16,24 @@ struct Panel: View {
       } else {
         mainView
       }
-      if let copyResult {
-        Text(copyResult).font(.caption).foregroundStyle(.secondary)
-          .frame(maxWidth: .infinity)
-      }
     }
     .fixedSize(horizontal: false, vertical: true)
     .padding(20)
     .frame(width: 320)
+    .alert("Couldn't copy diagnostics", isPresented: $copyFailed) {}
   }
 
   private var copyButton: some View {
     Button("Copy Diagnostics") {
-      copyResult = nil
       copying = true
       model.diagnostics { text in
         let board = NSPasteboard.general
         board.prepareForNewContents(with: .currentHostOnly)
-        copyResult =
-          board.setString(text, forType: .string)
-          ? "Diagnostics copied" : "Couldn't copy diagnostics"
+        if board.setString(text, forType: .string) {
+          AccessibilityNotification.Announcement(L("Diagnostics copied")).post()
+        } else {
+          copyFailed = true
+        }
         copying = false
       }
     }
@@ -159,7 +157,6 @@ struct Panel: View {
 
   private var iconHelpButton: some View {
     Button("Icon still visible?") {
-      copyResult = nil
       confirmingMenuBarRestart = true
     }
     .buttonStyle(.link)
