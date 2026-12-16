@@ -55,3 +55,28 @@ jobs:
           TAG: ${{ needs.release-please.outputs.tag_name }}
           VERSION: ${{ steps.build.outputs.version }}
         run: gh release upload "$TAG" "dist/QuietAX-$VERSION.dmg" "dist/QuietAX-$VERSION.zip" --clobber
+
+      - name: Check out Homebrew tap
+        uses: actions/checkout@v7
+        with:
+          repository: maxchang3/homebrew-tap
+          token: ${{ secrets.HOMEBREW_TAP_TOKEN }}
+          path: homebrew-tap
+
+      - name: Update Homebrew cask
+        working-directory: homebrew-tap
+        env:
+          VERSION: ${{ steps.build.outputs.version }}
+        run: |
+          SHA=$(shasum -a 256 "../dist/QuietAX-$VERSION.zip" | awk '{print $1}')
+          export SHA
+          perl -pi -e 's/^  version "[^"]*"/  version "$ENV{VERSION}"/; s/^  sha256 "[^"]*"/  sha256 "$ENV{SHA}"/' Casks/quietax.rb
+          ruby -c Casks/quietax.rb
+          if git diff --quiet; then
+            echo "Homebrew cask is already up to date."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -am "chore: update quietax to $VERSION"
+          git push
