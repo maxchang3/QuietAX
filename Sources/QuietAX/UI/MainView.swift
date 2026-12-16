@@ -105,33 +105,6 @@ struct Panel: View {
       .frame(maxWidth: .infinity)
       .padding(.top, 8)
 
-      if model.report.ready {
-        Button("Icon still visible?") {
-          copyResult = nil
-          confirmingMenuBarRestart = true
-        }
-        .buttonStyle(.link)
-        .disabled(model.busy)
-        .alert("Restart the menu bar?", isPresented: $confirmingMenuBarRestart) {
-          copyButton
-          Button("Cancel", role: .cancel) {}
-          Button("Restart Menu Bar", role: .destructive) {
-            model.restartMenuBar(using: MenuBar.restart)
-          }
-        } message: {
-          Text(
-            "If Hide Once didn’t work, try restarting the menu bar. All menu bar icons may briefly disappear. This won’t hide the blue Live Activity."
-          )
-        }
-        if let error = model.menuBarRestartError {
-          Text(error)
-            .font(.caption)
-            .foregroundStyle(.orange)
-            .multilineTextAlignment(.center)
-            .fixedSize(horizontal: false, vertical: true)
-        }
-      }
-
       if model.report.failed {
         copyButton.buttonStyle(.link)
         Text(model.report.detail)
@@ -145,19 +118,31 @@ struct Panel: View {
       Divider()
 
       VStack(alignment: .leading, spacing: 8) {
-        Toggle(
-          "Launch at Login",
-          isOn: Binding(
-            get: { model.launchAtLogin },
-            set: { model.setLaunchAtLogin($0) })
-        )
-        .toggleStyle(.checkbox)
+        HStack(spacing: 0) {
+          Toggle(
+            "Launch at Login",
+            isOn: Binding(
+              get: { model.launchAtLogin },
+              set: { model.setLaunchAtLogin($0) })
+          )
+          .toggleStyle(.checkbox)
+          Spacer(minLength: 8)
+          if model.report.ready {
+            iconHelpButton
+          }
+        }
         if let error = model.loginItemError {
           Text(error)
             .font(.caption)
             .foregroundStyle(.orange)
             .fixedSize(horizontal: false, vertical: true)
             .padding(.leading, 20)
+        }
+        if model.report.ready, let error = model.menuBarRestartError {
+          Text(error)
+            .font(.caption)
+            .foregroundStyle(.orange)
+            .fixedSize(horizontal: false, vertical: true)
         }
       }
       .frame(maxWidth: .infinity, alignment: .leading)
@@ -169,6 +154,27 @@ struct Panel: View {
           .buttonStyle(.borderedProminent)
           .disabled(model.busy)
       }
+    }
+  }
+
+  private var iconHelpButton: some View {
+    Button("Icon still visible?") {
+      copyResult = nil
+      confirmingMenuBarRestart = true
+    }
+    .buttonStyle(.link)
+    .font(.callout)
+    .disabled(model.busy)
+    .alert("Restart the menu bar?", isPresented: $confirmingMenuBarRestart) {
+      copyButton
+      Button("Cancel", role: .cancel) {}
+      Button("Restart Menu Bar", role: .destructive) {
+        model.restartMenuBar(using: MenuBar.restart)
+      }
+    } message: {
+      Text(
+        "If Hide Once didn’t work, try restarting the menu bar. All menu bar icons may briefly disappear. This won’t hide the blue Live Activity."
+      )
     }
   }
 

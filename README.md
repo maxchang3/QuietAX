@@ -19,7 +19,7 @@ Hide the "System & App Protection Override" (`AXVisualSupportAgent`) icon from t
 
 ## What if the icon stays visible?
 
-If the standalone menu bar icon stays visible, try **Hide Once**. If that doesn't work, click **Icon still visible?** below the main switch and confirm **Restart Menu Bar**. QuietAX will request a restart of `MenuBarAgent` for your account. All menu bar icons may briefly disappear. Once they return, try **Hide Once** again.
+If the standalone menu bar icon stays visible, try **Hide Once**. If that doesn't work, click **Icon still visible?** to the right of **Launch at Login** and confirm **Restart Menu Bar**. QuietAX will request a restart of `MenuBarAgent` for your account. All menu bar icons may briefly disappear. Once they return, try **Hide Once** again.
 
 For troubleshooting, choose **Icon still visible? → Copy Diagnostics**. The report includes settings and the last operation. It stays on this Mac’s clipboard and omits app lists and file paths. QuietAX checks the icon only when you copy diagnostics. If it can’t verify visibility with existing permissions, the report says `unknown`.
 
