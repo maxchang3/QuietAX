@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.1.0](https://github.com/maxchang3/QuietAX/compare/v0.0.1...v0.1.0) (2026-12-16)
+
+
+### Features
+
+* copy privacy-conscious diagnostics with optional icon visibility checks ([c79eeb6](https://github.com/maxchang3/QuietAX/commit/c79eeb6f5708ecbf4199c28024d22c26942794fe))
+* offer a confirmed menu bar restart for stuck icons ([7a75351](https://github.com/maxchang3/QuietAX/commit/7a75351adc8a10b2d81d5be58db04660dc5ff11d))
+* recheck the status item when menu bar agents launch ([0c38361](https://github.com/maxchang3/QuietAX/commit/0c38361f189c610b624b96b0da172b9c7ce4d983))
+* replace Full Disk Access setup with scoped Control Center folder access ([85f5e29](https://github.com/maxchang3/QuietAX/commit/85f5e29dc95eb7ea142bef145197dc4009cda385))
+
+
+### Bug Fixes
+
+* preserve pending auto-hide requests across overlapping events ([08878fb](https://github.com/maxchang3/QuietAX/commit/08878fba5717f629cba531350231f7fa3257a621))
+* require macOS 27.3 ([60e5381](https://github.com/maxchang3/QuietAX/commit/60e5381a5234d60c3f591d2a159d0f0959cb348c))
+
 ## [0.0.1](https://github.com/maxchang3/QuietAX/compare/v0.0.1...v0.0.1) (2026-12-15)
 
 
