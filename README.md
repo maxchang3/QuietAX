@@ -27,11 +27,12 @@ If QuietAX asks for access to Control Center settings, click **Choose Folder…*
 
 ## What if the icon stays visible?
 
-If the standalone menu bar icon stays visible, try **Hide Once**. If that doesn't work, click **Icon still visible?** to the right of **Launch at Login** and confirm **Restart Menu Bar**. QuietAX will request a restart of `MenuBarAgent` for your account. All menu bar icons may briefly disappear. Once they return, try **Hide Once** again.
+1. Try **Hide Once**.
+2. If it remains visible, click **Icon still visible?** → **Restart Menu Bar**. This restarts `MenuBarAgent` for your account (icons will briefly disappear). Once they return, try **Hide Once** again.
 
-For troubleshooting, choose **Icon still visible? → Copy Diagnostics**. The report includes settings and the last operation. It stays on this Mac’s clipboard and omits app lists and file paths. QuietAX checks the icon only when you copy diagnostics. If it can’t verify visibility with existing permissions, the report says `unknown`.
+**Diagnostics:** Choose **Icon still visible? → Copy Diagnostics** to copy settings and the last operation to your clipboard (excludes app lists and file paths). Visibility is checked only on copy and reports `unknown` if existing permissions can't verify it.
 
-QuietAX never restarts the menu bar automatically. Restarting it won't hide the blue Live Activity.
+*Note: QuietAX never restarts the menu bar automatically, and restarting it won't hide the blue Live Activity.*
 
 ## Usage
 
