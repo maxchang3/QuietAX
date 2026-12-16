@@ -77,7 +77,6 @@ runs:
         APP=DerivedData/Build/Products/Release/QuietAX.app
         mkdir -p dist
         mkdir stage
-        ditto -c -k --keepParent "$APP" "dist/QuietAX-$VERSION.zip"
         ditto "$APP" stage/QuietAX.app
         ln -s /Applications stage/Applications
         hdiutil create -volname QuietAX -srcfolder stage -ov -format UDZO \

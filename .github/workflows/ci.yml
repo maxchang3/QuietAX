@@ -32,6 +32,4 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: QuietAX-${{ steps.build.outputs.version }}
-          path: |
-            dist/QuietAX-${{ steps.build.outputs.version }}.dmg
-            dist/QuietAX-${{ steps.build.outputs.version }}.zip
+          path: dist/QuietAX-${{ steps.build.outputs.version }}.dmg

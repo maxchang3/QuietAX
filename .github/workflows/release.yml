@@ -54,7 +54,7 @@ jobs:
           GH_REPO: ${{ github.repository }}
           TAG: ${{ needs.release-please.outputs.tag_name }}
           VERSION: ${{ steps.build.outputs.version }}
-        run: gh release upload "$TAG" "dist/QuietAX-$VERSION.dmg" "dist/QuietAX-$VERSION.zip" --clobber
+        run: gh release upload "$TAG" "dist/QuietAX-$VERSION.dmg" --clobber
 
       - name: Check out Homebrew tap
         uses: actions/checkout@v7
@@ -68,7 +68,7 @@ jobs:
         env:
           VERSION: ${{ steps.build.outputs.version }}
         run: |
-          SHA=$(shasum -a 256 "../dist/QuietAX-$VERSION.zip" | awk '{print $1}')
+          SHA=$(shasum -a 256 "../dist/QuietAX-$VERSION.dmg" | awk '{print $1}')
           export SHA
           perl -pi -e 's/^  version "[^"]*"/  version "$ENV{VERSION}"/; s/^  sha256 "[^"]*"/  sha256 "$ENV{SHA}"/' Casks/quietax.rb
           ruby -c Casks/quietax.rb
