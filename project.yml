@@ -3,7 +3,7 @@ options:
   createIntermediateGroups: true
   defaultConfig: Debug
   deploymentTarget:
-    macOS: "26.3"
+    macOS: "27.3"
 settings:
   base:
     CODE_SIGN_IDENTITY: "-"
@@ -12,7 +12,7 @@ settings:
     DEVELOPMENT_TEAM: ""
     ENABLE_HARDENED_RUNTIME: NO
     MARKETING_VERSION: "0.0.1" # x-release-please-version
-    MACOSX_DEPLOYMENT_TARGET: "26.3"
+    MACOSX_DEPLOYMENT_TARGET: "27.3"
     SWIFT_VERSION: "5.0"
 targets:
   QuietAX:

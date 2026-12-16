@@ -67,7 +67,7 @@ macOS displays the "System & App Protection Override" menu bar icon via the syst
 
 ## Development & Build
 
-Requirements: macOS 26.3+, Xcode, and [XcodeGen](https://github.com/yonaskolb/XcodeGen) (`brew install xcodegen`).
+Requirements: macOS 27.3+, Xcode, and [XcodeGen](https://github.com/yonaskolb/XcodeGen) (`brew install xcodegen`).
 
 ```bash
 # Generate the Xcode project from project.yml

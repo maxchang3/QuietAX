@@ -68,7 +68,7 @@ macOS 通过系统代理进程 `com.apple.accessibility.AXVisualSupportAgent` �
 
 ## 开发与编译
 
-环境要求：macOS 26.3+、Xcode 与 [XcodeGen](https://github.com/yonaskolb/XcodeGen)（`brew install xcodegen`）。
+环境要求：macOS 27.3+、Xcode 与 [XcodeGen](https://github.com/yonaskolb/XcodeGen)（`brew install xcodegen`）。
 
 ```bash
 # 根据 project.yml 生成 Xcode 工程

@@ -92,7 +92,7 @@ QuietAX は Darwin 通知と `FSEvents` を使って、システムの状態や 
 
 ## 開発とビルド
 
-必要な環境：macOS 26.3 以降、Xcode、[XcodeGen](https://github.com/yonaskolb/XcodeGen)（`brew install xcodegen`）。
+必要な環境：macOS 27.3 以降、Xcode、[XcodeGen](https://github.com/yonaskolb/XcodeGen)（`brew install xcodegen`）。
 
 ```bash
 # project.yml から Xcode プロジェクトを生成
