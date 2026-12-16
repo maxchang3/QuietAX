@@ -25,6 +25,9 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
+      - name: Lint
+        run: xcrun swift-format lint --recursive --strict Sources Tests
+
       - uses: ./.github/actions/build-quietax
         id: build
 

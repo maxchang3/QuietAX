@@ -51,7 +51,7 @@ final class PanelModelTests {
     try await waitUntil { !model.busy }
     store.table = try menuTable(allowed: false, extra: ["private": "sensitive-data"])
     var result: String?
-    model.diagnostics(visibility: { visibility }) { result = $0 }
+    model.diagnostics(visibility: { visibility }, completion: { result = $0 })
     try await waitUntil { result != nil }
     let text = try #require(result)
     #expect(text.contains("Last settings operation: hide (manual)"))

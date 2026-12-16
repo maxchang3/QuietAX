@@ -4,6 +4,7 @@ import CoreGraphics
 import CoreServices
 import Foundation
 
+// swift-format-ignore: AlwaysUseLowerCamelCase
 func L(_ key: String.LocalizationValue) -> String {
   String(localized: key)
 }
