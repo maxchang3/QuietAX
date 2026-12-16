@@ -10,12 +10,20 @@ Hide the "System & App Protection Override" (`AXVisualSupportAgent`) icon from t
 
 ## Installation & Permissions
 
-1. Download the DMG from [GitHub Releases](https://github.com/maxchang3/QuietAX/releases), drag **QuietAX** into your **Applications** folder, and open it from there (do not run it directly from the DMG or the Downloads folder, or permissions and Login Items will not persist).
-2. On first launch, trust the app using any of the following methods:
+Install with Homebrew:
+
+```bash
+brew install --cask maxchang3/tap/quietax
+```
+
+Or download the DMG from [GitHub Releases](https://github.com/maxchang3/QuietAX/releases), drag **QuietAX** into your **Applications** folder, and open it from there (do not run it directly from the DMG or the Downloads folder, or permissions and Login Items will not persist).
+
+On first launch, trust the app using any of the following methods:
    - Right-click **QuietAX.app** in Finder → **Open** → **Open**
    - Go to **System Settings → Privacy & Security** and click **Open Anyway**
    - Run in Terminal: `xattr -dr com.apple.quarantine /Applications/QuietAX.app`
-3. If QuietAX asks for access to Control Center settings, click **Choose Folder…**, then click **Allow Access** in the window that opens.
+
+If QuietAX asks for access to Control Center settings, click **Choose Folder…**, then click **Allow Access** in the window that opens.
 
 ## What if the icon stays visible?
 

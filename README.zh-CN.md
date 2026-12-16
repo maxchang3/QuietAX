@@ -10,12 +10,21 @@
 
 ## 安装与授权
 
-1. 从 [GitHub Releases](https://github.com/maxchang3/QuietAX/releases) 下载 DMG 安装包，将 **QuietAX** 拖入「应用程序」文件夹后打开（请勿直接从 DMG 或「下载」文件夹运行，否则无法正常保留权限与登录项）。
-2. 首次打开需通过以下任一方式信任应用：
-   - 在访达中右键点按 **QuietAX.app** →「打开」→「打开」
-   - 前往「系统设置 → 隐私与安全性」，点按「仍要打开」
-   - 在终端执行：`xattr -dr com.apple.quarantine /Applications/QuietAX.app`
-3. 如果 QuietAX 提示需要访问控制中心设置，点按「选择文件夹…」，在弹出的窗口中直接点按「允许访问」即可。
+通过 Homebrew 安装：
+
+```bash
+brew install --cask maxchang3/tap/quietax
+```
+
+或从 [GitHub Releases](https://github.com/maxchang3/QuietAX/releases) 下载 DMG 安装包，将 **QuietAX** 拖入「应用程序」文件夹后打开（请勿直接从 DMG 或「下载」文件夹运行，否则无法正常保留权限与登录项）。
+
+首次打开需通过以下任一方式信任应用：
+
+- 在访达中右键点按 **QuietAX.app** →「打开」→「打开」
+- 前往「系统设置 → 隐私与安全性」，点按「仍要打开」
+- 在终端执行：`xattr -dr com.apple.quarantine /Applications/QuietAX.app`
+
+如果 QuietAX 提示需要访问控制中心设置，点按「选择文件夹…」，在弹出的窗口中直接点按「允许访问」即可。
 
 ## 图标仍然可见怎么办？
 
