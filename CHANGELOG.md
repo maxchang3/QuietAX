@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.1](https://github.com/maxchang3/QuietAX/compare/v0.1.0...v0.1.1) (2026-12-16)
+
+
+### Bug Fixes
+
+* lower deployment target to macOS 27.0 ([7c3ef66](https://github.com/maxchang3/QuietAX/commit/7c3ef669810a5ee5680877e783d21a850945c7cc))
+
 ## [0.1.0](https://github.com/maxchang3/QuietAX/compare/v0.0.1...v0.1.0) (2026-12-16)
 
 
