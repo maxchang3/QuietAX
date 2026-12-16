@@ -25,6 +25,7 @@ final class PanelModel: ObservableObject {
   private let defaults: UserDefaults
   private let launchedAtLogin: Bool
   private let worker = DispatchQueue(label: "me.maxchang.quietax.worker", qos: .userInitiated)
+  private var lastOperation = "none"
   private var quitting = false
   private var didInitialLoginCheck = false
 
@@ -143,6 +144,11 @@ final class PanelModel: ObservableObject {
     worker.async { [engine] in
       let result = engine.run(operation)
       DispatchQueue.main.async {
+        switch operation {
+        case .check: self.lastOperation = "check"
+        case .show: self.lastOperation = "show"
+        case .hide(let reason): self.lastOperation = "hide (\(reason.rawValue))"
+        }
         self.report = result
         self.refreshAccess()
         self.refreshLoginItem()
@@ -179,6 +185,31 @@ final class PanelModel: ObservableObject {
       start(.hide(reason))
     } else {
       coordinator.resumeQueuedHide()
+    }
+  }
+
+  func diagnostics(
+    visibility: @escaping () -> IconVisibility = IconVisibility.read,
+    completion: @escaping (String) -> Void
+  ) {
+    let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String
+    let summary = """
+      QuietAX \(version ?? "unknown")
+      macOS \(ProcessInfo.processInfo.operatingSystemVersionString)
+      Control Center file access: \(probe.probeAccess())
+      Auto-hide: \(autoHide)
+      Monitoring: \(monitoring)
+      Launch at login: \(launchAtLogin)
+      Last settings operation: \(lastOperation)
+      Settings result: \(report.failed ? "failed" : report.ready ? "succeeded" : "pending")
+      """
+    worker.async { [engine] in
+      let text = """
+        \(summary)
+        \(engine.diagnosticSettings())
+        Icon visibility: \(visibility().rawValue)
+        """
+      DispatchQueue.main.async { completion(text) }
     }
   }
 

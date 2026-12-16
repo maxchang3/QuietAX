@@ -4,6 +4,8 @@ import SwiftUI
 struct Panel: View {
   @ObservedObject var model: PanelModel
   @State private var confirmingMenuBarRestart = false
+  @State private var copying = false
+  @State private var copyResult: LocalizedStringKey?
   private let previewStart = Date()
 
   var body: some View {
@@ -15,10 +17,30 @@ struct Panel: View {
       } else {
         mainView
       }
+      if let copyResult {
+        Text(copyResult).font(.caption).foregroundStyle(.secondary)
+          .frame(maxWidth: .infinity)
+      }
     }
     .fixedSize(horizontal: false, vertical: true)
     .padding(20)
     .frame(width: 320)
+  }
+
+  private var copyButton: some View {
+    Button("Copy Diagnostics") {
+      copyResult = nil
+      copying = true
+      model.diagnostics { text in
+        let board = NSPasteboard.general
+        board.prepareForNewContents(with: .currentHostOnly)
+        copyResult =
+          board.setString(text, forType: .string)
+          ? "Diagnostics copied" : "Couldn't copy diagnostics"
+        copying = false
+      }
+    }
+    .disabled(copying || model.busy)
   }
 
   private var moveView: some View {
@@ -67,6 +89,7 @@ struct Panel: View {
             .buttonStyle(.borderedProminent)
         }
       }
+      copyButton.buttonStyle(.link)
     }
   }
 
@@ -86,19 +109,23 @@ struct Panel: View {
       .padding(.top, 8)
 
       if model.report.ready {
-        Button("Icon still visible?") { confirmingMenuBarRestart = true }
-          .buttonStyle(.link)
-          .disabled(model.busy)
-          .alert("Restart the menu bar?", isPresented: $confirmingMenuBarRestart) {
-            Button("Cancel", role: .cancel) {}
-            Button("Restart Menu Bar", role: .destructive) {
-              model.restartMenuBar(using: MenuBar.restart)
-            }
-          } message: {
-            Text(
-              "If Hide Once didn’t work, try restarting the menu bar. All menu bar icons may briefly disappear. This won’t hide the blue Live Activity."
-            )
+        Button("Icon still visible?") {
+          copyResult = nil
+          confirmingMenuBarRestart = true
+        }
+        .buttonStyle(.link)
+        .disabled(model.busy)
+        .alert("Restart the menu bar?", isPresented: $confirmingMenuBarRestart) {
+          copyButton
+          Button("Cancel", role: .cancel) {}
+          Button("Restart Menu Bar", role: .destructive) {
+            model.restartMenuBar(using: MenuBar.restart)
           }
+        } message: {
+          Text(
+            "If Hide Once didn’t work, try restarting the menu bar. All menu bar icons may briefly disappear. This won’t hide the blue Live Activity."
+          )
+        }
         if let error = model.menuBarRestartError {
           Text(error)
             .font(.caption)
@@ -109,6 +136,7 @@ struct Panel: View {
       }
 
       if model.report.failed {
+        copyButton.buttonStyle(.link)
         Text(model.report.detail)
           .font(.caption)
           .foregroundStyle(.orange)

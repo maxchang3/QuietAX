@@ -48,6 +48,34 @@ final class PanelModelTests {
     return model
   }
 
+  @Test(arguments: [IconVisibility.visible, .hidden, .unknown])
+  func diagnosticsSeparateConfigurationFromVisibility(_ visibility: IconVisibility) async throws {
+    let model = try await open()
+    model.start(.hide(.manual))
+    try await waitUntil { !model.busy }
+    store.table = try menuTable(allowed: false, extra: ["private": "sensitive-data"])
+    var result: String?
+    model.diagnostics(visibility: { visibility }) { result = $0 }
+    try await waitUntil { result != nil }
+    let text = try #require(result)
+    #expect(text.contains("Last settings operation: hide (manual)"))
+    #expect(text.contains("Settings result: succeeded"))
+    #expect(text.contains("Control Center isAllowed: false"))
+    #expect(text.contains("Current host visibility: false"))
+    #expect(text.contains("Icon visibility: \(visibility.rawValue)"))
+    #expect(!text.contains("sensitive-data") && !text.contains("org.test.other"))
+    #expect(store.allowedWrites == [true, false] && store.hostWrites.isEmpty)
+    #expect(model.monitoring && !model.busy && model.menuBarRestartError == nil)
+  }
+
+  @Test func diagnosticsDistinguishMissingAndUnreadableSettings() throws {
+    let engine = Engine(try MemoryStore(allowed: nil, host: nil))
+    #expect(engine.diagnosticSettings().contains("Control Center isAllowed: missing"))
+    #expect(engine.diagnosticSettings().contains("Current host visibility: unset"))
+    store.blocked = .read
+    #expect(Engine(store).diagnosticSettings().contains("Control Center isAllowed: unknown"))
+  }
+
   @Test func menuBarRestartRunsOnceWithoutChangingVisibilityOrMonitoring() async throws {
     let model = try await open()
     var requests = 0
