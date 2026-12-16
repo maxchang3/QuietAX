@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.1](https://github.com/maxchang3/QuietAX/compare/v0.1.0...v0.1.1) (2026-12-16)
+
+
+### Bug Fixes
+
+* **ui:** keep diagnostic copy feedback out of the main window ([1e68cdb](https://github.com/maxchang3/QuietAX/commit/1e68cdb03f38f278f81dec372040e29c080f6935))
+
 ## [0.1.0](https://github.com/maxchang3/QuietAX/compare/v0.0.1...v0.1.0) (2026-12-16)
 
 
