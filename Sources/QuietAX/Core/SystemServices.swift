@@ -81,22 +81,6 @@ enum LaunchSource {
   }
 }
 
-enum SettingsDeepLink {
-  private static let fullDiskAccessURLs: [URL] = [
-    "x-apple.systempreferences:com.apple.settings.PrivacySecurity.extension?Privacy_AllFiles",
-    "x-apple.systempreferences:com.apple.preference.security?Privacy_AllFiles",
-    "x-apple.systempreferences:com.apple.settings.PrivacySecurity.extension",
-  ].compactMap(URL.init(string:))
-
-  @discardableResult
-  static func openFullDiskAccess() -> Bool {
-    for url in fullDiskAccessURLs where NSWorkspace.shared.open(url) {
-      return true
-    }
-    return false
-  }
-}
-
 enum Installation {
   static var requiresMove: Bool {
     needsMove(path: Bundle.main.bundlePath, quarantined: isQuarantined(Bundle.main.bundleURL))
@@ -126,16 +110,6 @@ enum MenuBar {
     guard process.terminationReason == .exit, process.terminationStatus == 0 else {
       throw Problem(L("Could not restart the menu bar."))
     }
-  }
-}
-
-enum Relaunch {
-  static func quitAndReopen() {
-    let process = Process()
-    process.executableURL = URL(fileURLWithPath: "/bin/sh")
-    process.arguments = ["-c", "sleep 0.6; /usr/bin/open \"$1\"", "sh", Bundle.main.bundlePath]
-    try? process.run()
-    NSApp.terminate(nil)
   }
 }
 

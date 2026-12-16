@@ -9,7 +9,7 @@ final class PanelModel: ObservableObject {
 
   @Published private(set) var report = Report(detail: L("Checking…"))
   @Published private(set) var busy = false
-  @Published private(set) var fileAccess: AccessState
+  @Published private(set) var folderError: String?
   @Published private(set) var autoHide: Bool
   @Published private(set) var launchAtLogin = false
   @Published private(set) var loginItemError: String?
@@ -20,7 +20,7 @@ final class PanelModel: ObservableObject {
   var monitoring: Bool { coordinator.monitoring }
 
   private let engine: Engine
-  private let probe: AccessProbing
+  let preferences: ControlCenterPreferences
   private let loginItem: LoginItemControlling
   private let defaults: UserDefaults
   private let launchedAtLogin: Bool
@@ -31,7 +31,7 @@ final class PanelModel: ObservableObject {
 
   init(
     engine: Engine,
-    probe: AccessProbing,
+    preferences: ControlCenterPreferences,
     loginItem: LoginItemControlling,
     unlockProbe: UnlockProbing = SystemUnlockProbe(),
     statusItemObserver: StatusItemObserving = SystemStatusItemObserver(),
@@ -42,7 +42,7 @@ final class PanelModel: ObservableObject {
     now: @escaping () -> Date = Date.init
   ) {
     self.engine = engine
-    self.probe = probe
+    self.preferences = preferences
     self.loginItem = loginItem
     self.coordinator = AutoHideCoordinator(
       probe: unlockProbe, observer: statusItemObserver, timeout: unlockTimeout, now: now
@@ -60,23 +60,21 @@ final class PanelModel: ObservableObject {
     } else {
       self.autoHide = defaults.bool(forKey: Self.autoHideKey)
     }
-    self.fileAccess = probe.probeAccess()
-    if self.fileAccess == .denied {
-      defaults.set(true, forKey: Self.pendingHideAfterGrantKey)
-    }
     refreshLoginItem()
   }
 
-  var showsAccessGuide: Bool {
-    report.accessIssue != nil || fileAccess == .denied
-  }
+  var showsAccessGuide: Bool { report.accessIssue != nil }
 
-  var needsRelaunchForAccess: Bool {
-    report.accessIssue != nil && fileAccess == .granted
-  }
-
-  func refreshAccess() {
-    fileAccess = probe.probeAccess()
+  func authorizeFolder(_ url: URL) {
+    guard showsAccessGuide, !busy, !quitting else { return }
+    do {
+      try preferences.authorize(url)
+      folderError = nil
+      start(.check)
+    } catch {
+      folderError =
+        (error as? Problem)?.message ?? L("Couldn’t save folder access. Select the folder again.")
+    }
   }
 
   func refreshLoginItem() {
@@ -100,14 +98,6 @@ final class PanelModel: ObservableObject {
     if applyNow && report.ready && !busy {
       start(enabled ? .hide(.toggle) : .show)
     }
-  }
-
-  func recheckAccess() {
-    let wasBlocked = showsAccessGuide
-    refreshAccess()
-    guard wasBlocked else { return }
-    defaults.set(true, forKey: Self.pendingHideAfterGrantKey)
-    start(.check)
   }
 
   private func syncMonitoring() {
@@ -150,10 +140,14 @@ final class PanelModel: ObservableObject {
         case .hide(let reason): self.lastOperation = "hide (\(reason.rawValue))"
         }
         self.report = result
-        self.refreshAccess()
         self.refreshLoginItem()
         if self.showsAccessGuide {
           self.defaults.set(true, forKey: Self.pendingHideAfterGrantKey)
+          if self.preferences.hasFolderGrant || result.accessIssue != .read {
+            self.folderError = result.detail
+          }
+        } else {
+          self.folderError = nil
         }
         self.syncMonitoring()
         if case .hide = operation, !result.failed {
@@ -196,7 +190,8 @@ final class PanelModel: ObservableObject {
     let summary = """
       QuietAX \(version ?? "unknown")
       macOS \(ProcessInfo.processInfo.operatingSystemVersionString)
-      Control Center file access: \(probe.probeAccess())
+      Control Center file access: \(preferences.probeAccess())
+      Folder bookmark active: \(preferences.hasFolderGrant)
       Auto-hide: \(autoHide)
       Monitoring: \(monitoring)
       Launch at login: \(launchAtLogin)

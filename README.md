@@ -15,7 +15,7 @@ Hide the "System & App Protection Override" (`AXVisualSupportAgent`) icon from t
    - Right-click **QuietAX.app** in Finder → **Open** → **Open**
    - Go to **System Settings → Privacy & Security** and click **Open Anyway**
    - Run in Terminal: `xattr -dr com.apple.quarantine /Applications/QuietAX.app`
-3. If QuietAX asks for access to Control Center settings, open **System Settings → Privacy & Security → Full Disk Access**. Add **QuietAX** and turn it on.
+3. If QuietAX asks for access to Control Center settings, click **Choose Folder…**, then click **Allow Access** in the window that opens.
 
 ## What if the icon stays visible?
 
@@ -45,7 +45,7 @@ macOS displays the "System & App Protection Override" menu bar icon via the syst
 ### 1. Hiding & Restoring the Menu Bar Icon
 
 - **Agent Preferences:** Under the `currentHost` domain, sets `NSStatusItem VisibleCC Item-0` for `com.apple.accessibility.AXVisualSupportAgent` to `false` to hide the icon, and removes this override when restoring.
-- **Control Center Configuration** (requires **Full Disk Access**): Reads and writes `trackedApplications` in `~/Library/Group Containers/group.com.apple.controlcenter/Library/Preferences/group.com.apple.controlcenter.plist`.
+- **Control Center Configuration**: Reads and writes `trackedApplications` in `~/Library/Group Containers/group.com.apple.controlcenter/Library/Preferences/group.com.apple.controlcenter.plist`.
   - **Hiding:** Whenever `AXVisualSupportAgent` recreates its status item, macOS displays the icon again even if `isAllowed` is already `false`. Therefore, **QuietAX must wait until the icon appears and perform a `true → false` transition on `isAllowed`** for hiding to take effect.
   - **Restoring:** When the hide toggle is turned off, setting `isAllowed` back to `true` immediately brings the icon back.
 

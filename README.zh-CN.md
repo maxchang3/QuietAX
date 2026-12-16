@@ -15,7 +15,7 @@
    - 在访达中右键点按 **QuietAX.app** →「打开」→「打开」
    - 前往「系统设置 → 隐私与安全性」，点按「仍要打开」
    - 在终端执行：`xattr -dr com.apple.quarantine /Applications/QuietAX.app`
-3. 如果 QuietAX 提示无法访问控制中心设置，请前往「系统设置 → 隐私与安全性 → 完全磁盘访问权限」，添加并启用 **QuietAX**。
+3. 如果 QuietAX 提示需要访问控制中心设置，点按「选择文件夹…」，在弹出的窗口中直接点按「允许访问」即可。
 
 ## 图标仍然可见怎么办？
 
@@ -45,7 +45,7 @@ macOS 通过系统代理进程 `com.apple.accessibility.AXVisualSupportAgent` �
 ### 1. 隐藏与恢复菜单栏图标
 
 - **修改代理偏好**：在 `currentHost` 域下，将 `com.apple.accessibility.AXVisualSupportAgent` 的 `NSStatusItem VisibleCC Item-0` 设为 `false` 以隐藏图标；恢复时移除该覆盖项。
-- **修改控制中心配置**（需授予「完全磁盘访问权限」）：读写 `~/Library/Group Containers/group.com.apple.controlcenter/Library/Preferences/group.com.apple.controlcenter.plist` 中的 `trackedApplications` 字段。
+- **修改控制中心配置**：读写 `~/Library/Group Containers/group.com.apple.controlcenter/Library/Preferences/group.com.apple.controlcenter.plist` 中的 `trackedApplications` 字段。
   - **隐藏逻辑**：每当 `AXVisualSupportAgent` 重建状态项时，即便 `isAllowed` 仍为 `false`，系统依然会重新显示该图标。因此**必须等图标出现后，对 `isAllowed` 执行一次 `true → false` 的状态切换**，隐藏才会生效。
   - **恢复逻辑**：关闭隐藏开关时，只需将 `isAllowed` 设回 `true` 即可立即恢复显示。
 

@@ -43,16 +43,39 @@ struct SystemServicesTests {
         path: "/Users/me/Develop/QuietAX/build/QuietAX.app", quarantined: false))
   }
 
+  @Test func folderGrantSurvivesReopeningButNeverFollowsAMovedDirectory() throws {
+    let suite = "QuietAXTests." + UUID().uuidString
+    let defaults = try #require(UserDefaults(suiteName: suite))
+    let root = FileManager.default.temporaryDirectory.appendingPathComponent(suite)
+    defer {
+      defaults.removePersistentDomain(forName: suite)
+      try? FileManager.default.removeItem(at: root)
+    }
+    let folder = root.appendingPathComponent("Preferences", isDirectory: true)
+    try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+    do {
+      let preferences = ControlCenterPreferences(directory: folder, defaults: defaults)
+      #expect(!preferences.hasFolderGrant)
+      try preferences.authorize(folder)
+      #expect(preferences.hasFolderGrant)
+      #expect(throws: Problem.self) { try preferences.authorize(root) }
+    }
+    #expect(ControlCenterPreferences(directory: folder, defaults: defaults).hasFolderGrant)
+    try FileManager.default.moveItem(at: folder, to: root.appendingPathComponent("Moved"))
+    #expect(!ControlCenterPreferences(directory: folder, defaults: defaults).hasFolderGrant)
+  }
+
   @Test func temporaryPreferencesRoundTrip() throws {
     let base = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
     defer { try? FileManager.default.removeItem(at: base) }
     try FileManager.default.createDirectory(at: base, withIntermediateDirectories: true)
     let ready = try menuTable(allowed: false)
-    let domain = base.appendingPathComponent("dummy")
+    let preferences = ControlCenterPreferences(directory: base)
+    let domain = URL(fileURLWithPath: preferences.domain)
     let plist = domain.appendingPathExtension("plist")
     try binary(["trackedApplications": ready.data, "control": "check"]).write(to: plist)
-    let store = DefaultsStore(domain: domain.path)
-    #expect(store.probeAccess() == .granted)
+    let store = DefaultsStore(preferences: preferences)
+    #expect(preferences.probeAccess() == .granted)
     #expect(try store.read().data == ready.data)
     let changed = try menuTable(allowed: true)
     try store.write(changed)
@@ -68,25 +91,20 @@ struct SystemServicesTests {
 
   @Test func missingPreferencesAreReportedAsMissing() throws {
     let base = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
-    defer { try? FileManager.default.removeItem(at: base) }
-    #expect(
-      DefaultsStore(domain: base.appendingPathComponent("absent").path).probeAccess() == .missing)
+    let preferences = ControlCenterPreferences(directory: base)
+    #expect(preferences.probeAccess() == .missing)
+    let result = Engine(DefaultsStore(preferences: preferences)).run(.check)
+    #expect(result.failed && result.accessIssue == nil)
   }
 
-  @Test func accessDenialIsDistinguishedFromInvalidExport() throws {
+  @Test func rejectsInvalidPreferencesWithoutMisreportingAccessDenial() throws {
     let base = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
-    defer { try? FileManager.default.removeItem(at: base) }
-    let store = DefaultsStore(domain: base.path)
+    let store = DefaultsStore(preferences: ControlCenterPreferences(directory: base))
     for empty: [String: Any]? in [nil, [:]] {
-      #expect(throws: AccessIssue.read) {
-        try store.decodePreferences(empty) { throw AccessIssue.read }
-      }
-      #expect(throws: AccessIssue.emptyExport) {
-        try store.decodePreferences(empty) {}
-      }
+      #expect(throws: AccessIssue.emptyExport) { try store.decodePreferences(empty) }
     }
     for invalid: [String: Any] in [["other": true], ["trackedApplications": "not data"]] {
-      #expect(throws: Problem.self) { try store.decodePreferences(invalid) {} }
+      #expect(throws: Problem.self) { try store.decodePreferences(invalid) }
     }
   }
 }

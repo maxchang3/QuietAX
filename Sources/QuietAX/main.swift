@@ -9,7 +9,8 @@ if CommandLine.arguments.contains("--check") {
 }
 let app = NSApplication.shared
 let model = PanelModel(
-  engine: engine, probe: store, loginItem: LaunchAgentLoginItem(), defaults: .standard)
+  engine: engine, preferences: store.preferences, loginItem: LaunchAgentLoginItem(),
+  defaults: .standard)
 let controller = Controller(model: model)
 app.delegate = controller
 app.setActivationPolicy(.accessory)

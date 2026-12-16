@@ -1,5 +1,4 @@
 import CoreFoundation
-import Darwin
 import Foundation
 import os
 
@@ -7,14 +6,6 @@ let agentID = "com.apple.accessibility.AXVisualSupportAgent"
 let hostKey = "NSStatusItem VisibleCC Item-0"
 let tableKey = "trackedApplications"
 let target: [String: Any] = ["bundle": ["_0": agentID]]
-
-enum AccessState: Equatable {
-  case granted, denied, missing, unavailable
-}
-
-protocol AccessProbing {
-  func probeAccess() -> AccessState
-}
 
 struct Problem: LocalizedError {
   var message: String
@@ -97,34 +88,18 @@ protocol Store: AnyObject {
   func setHost(_ value: Bool?) throws
 }
 
-final class DefaultsStore: Store, AccessProbing {
-  let domain: String
-  private var domainCF: CFString { domain as CFString }
+final class DefaultsStore: Store {
+  let preferences: ControlCenterPreferences
+  private var domainCF: CFString { preferences.domain as CFString }
 
-  init(
-    domain: String = NSHomeDirectory()
-      + "/Library/Group Containers/group.com.apple.controlcenter/Library/Preferences/group.com.apple.controlcenter"
-  ) {
-    self.domain = domain
-  }
-
-  func probeAccess() -> AccessState {
-    let fd = open(domain + ".plist", O_RDONLY | O_CLOEXEC | O_NONBLOCK)
-    if fd >= 0 {
-      close(fd)
-      return .granted
-    }
-    switch errno {
-    case EPERM, EACCES: return .denied
-    case ENOENT: return .missing
-    default: return .unavailable
-    }
+  init(preferences: ControlCenterPreferences = ControlCenterPreferences()) {
+    self.preferences = preferences
   }
 
   // CFPreferences may return an empty dictionary when macOS denies access.
   // Probe only the affected file, without reading or writing its contents.
   private func checkFileAccess() throws {
-    switch probeAccess() {
+    switch preferences.probeAccess() {
     case .granted: return
     case .denied: throw AccessIssue.read
     case .missing:
@@ -136,16 +111,17 @@ final class DefaultsStore: Store, AccessProbing {
   }
 
   func read() throws -> Table {
+    // Allow macOS to request App Data access before consulting the preferences cache.
+    try checkFileAccess()
     CFPreferencesSynchronize(domainCF, kCFPreferencesCurrentUser, kCFPreferencesAnyHost)
     let dict =
       CFPreferencesCopyMultiple(nil, domainCF, kCFPreferencesCurrentUser, kCFPreferencesAnyHost)
       as? [String: Any]
-    return try decodePreferences(dict, checkAccess: checkFileAccess)
+    return try decodePreferences(dict)
   }
 
-  func decodePreferences(_ dict: [String: Any]?, checkAccess: () throws -> Void) throws -> Table {
+  func decodePreferences(_ dict: [String: Any]?) throws -> Table {
     guard let raw = dict?[tableKey] else {
-      try checkAccess()
       if dict == nil || dict?.isEmpty == true { throw AccessIssue.emptyExport }
       throw Problem(L("No valid menu bar list found. Check the menu bar settings."))
     }

@@ -6,13 +6,12 @@ struct Panel: View {
   @State private var confirmingMenuBarRestart = false
   @State private var copying = false
   @State private var copyResult: LocalizedStringKey?
-  private let previewStart = Date()
 
   var body: some View {
     VStack(alignment: .leading, spacing: 14) {
       if model.installNeedsMove {
         moveView
-      } else if model.showsAccessGuide || model.needsRelaunchForAccess {
+      } else if model.showsAccessGuide {
         accessView
       } else {
         mainView
@@ -61,33 +60,31 @@ struct Panel: View {
 
   private var accessView: some View {
     VStack(alignment: .leading, spacing: 12) {
-      Text("Full Disk Access").font(.headline)
-      if model.needsRelaunchForAccess {
-        Text("Permission granted. Reopen QuietAX to apply.")
-          .font(.callout)
-          .foregroundStyle(.secondary)
+      Label("Control Center Access", systemImage: "folder")
+        .font(.headline)
+      Text(
+        "QuietAX needs access to the Control Center Preferences folder to change the menu bar icon."
+      )
+      .font(.callout)
+      .foregroundStyle(.secondary)
+      .fixedSize(horizontal: false, vertical: true)
+      if let error = model.folderError {
+        Text(error)
+          .font(.caption)
+          .foregroundStyle(.orange)
           .fixedSize(horizontal: false, vertical: true)
-        HStack {
-          Button("Quit") { NSApp.terminate(nil) }.keyboardShortcut("q")
-          Spacer()
-          Button("Quit & Reopen") { Relaunch.quitAndReopen() }
-            .buttonStyle(.borderedProminent)
+      }
+      HStack {
+        Button("Quit") { NSApp.terminate(nil) }.keyboardShortcut("q")
+        Spacer()
+        if model.busy { ProgressView().controlSize(.small) }
+        Button("Choose Folder…") {
+          if let folder = model.preferences.chooseFolder() {
+            model.authorizeFolder(folder)
+          }
         }
-      } else {
-        Text(
-          "To change Control Center settings, enable QuietAX in Full Disk Access."
-        )
-        .font(.callout)
-        .foregroundStyle(.secondary)
-        .fixedSize(horizontal: false, vertical: true)
-        AccessRowPreview(start: previewStart)
-        HStack(spacing: 8) {
-          Button("Quit") { NSApp.terminate(nil) }.keyboardShortcut("q")
-          if model.busy { ProgressView().controlSize(.small) }
-          Spacer()
-          Button("Open System Settings…") { SettingsDeepLink.openFullDiskAccess() }
-            .buttonStyle(.borderedProminent)
-        }
+        .disabled(model.busy || copying)
+        .buttonStyle(.borderedProminent)
       }
       copyButton.buttonStyle(.link)
     }
@@ -185,57 +182,5 @@ struct Panel: View {
 
   private func revealApp() {
     NSWorkspace.shared.activateFileViewerSelecting([Bundle.main.bundleURL])
-  }
-}
-
-private struct AccessRowPreview: View {
-  @Environment(\.accessibilityReduceMotion) private var reduceMotion
-  let start: Date
-  private let interval: TimeInterval = 0.9
-
-  var body: some View {
-    if reduceMotion {
-      row(isOn: true)
-    } else {
-      TimelineView(.periodic(from: start, by: interval)) { context in
-        let elapsed = max(0, context.date.timeIntervalSince(start))
-        let step = Int((elapsed + 0.05) / interval)
-        row(isOn: !step.isMultiple(of: 2))
-      }
-    }
-  }
-
-  private func row(isOn: Bool) -> some View {
-    HStack(spacing: 10) {
-      Image(nsImage: NSApp.applicationIconImage)
-        .resizable()
-        .frame(width: 24, height: 24)
-      Text(verbatim: "QuietAX")
-        .font(.body)
-      Spacer()
-      Capsule()
-        .fill(isOn ? Color.accentColor : Color.primary.opacity(0.18))
-        .frame(width: 30, height: 18)
-        .overlay(alignment: isOn ? .trailing : .leading) {
-          Circle()
-            .fill(.white)
-            .shadow(color: .black.opacity(0.15), radius: 1, y: 0.5)
-            .frame(width: 14, height: 14)
-            .padding(2)
-        }
-        .animation(.easeInOut(duration: 0.26), value: isOn)
-    }
-    .padding(.horizontal, 12)
-    .padding(.vertical, 8)
-    .background(
-      RoundedRectangle(cornerRadius: 8, style: .continuous)
-        .fill(Color.primary.opacity(0.05))
-    )
-    .overlay(
-      RoundedRectangle(cornerRadius: 8, style: .continuous)
-        .strokeBorder(Color.primary.opacity(0.08), lineWidth: 1)
-    )
-    .allowsHitTesting(false)
-    .accessibilityHidden(true)
   }
 }

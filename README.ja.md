@@ -15,7 +15,7 @@ QuietAX は、macOS のメニューバーに表示される「システムとア
    - Finder で **QuietAX.app** を右クリックして「開く」を選び、確認画面でもう一度「開く」をクリックします。
    - 「システム設定」→「プライバシーとセキュリティ」で「このまま開く」をクリックします。
    - ターミナルで `xattr -dr com.apple.quarantine /Applications/QuietAX.app` を実行します。
-3. コントロールセンターの設定へのアクセスを求められたら、「システム設定」→「プライバシーとセキュリティ」→「フルディスクアクセス」を開き、**QuietAX** を追加してオンにしてください。
+3. QuietAX がコントロールセンターの設定へのアクセスを求めたら、「フォルダを選択…」をクリックし、開いたウインドウで「アクセスを許可」をクリックします。
 
 ## アイコンが消えない場合
 
@@ -55,7 +55,7 @@ defaults write com.apple.liveactivitiesd AppAuthorizationRecords -dict-add com.a
 
 `com.apple.accessibility.AXVisualSupportAgent` の `currentHost` ドメインで `NSStatusItem VisibleCC Item-0` を `false` に設定し、アイコンを隠します。元に戻すときは、この設定を削除します。
 
-**コントロールセンターの設定（フルディスクアクセスが必要）**
+**コントロールセンターの設定**
 
 QuietAX は `~/Library/Group Containers/group.com.apple.controlcenter/Library/Preferences/group.com.apple.controlcenter.plist` の `trackedApplications` を読み書きします。
 

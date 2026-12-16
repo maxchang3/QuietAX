@@ -1,6 +1,28 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "Allow Access": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アクセスを許可"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "允许访问"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "允許取用"
+          }
+        }
+      }
+    },
     "Cancel": {
       "localizations": {
         "ja": {
@@ -129,6 +151,50 @@
           "stringUnit": {
             "state": "translated",
             "value": "正在檢查…"
+          }
+        }
+      }
+    },
+    "Choose Folder…": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "フォルダを選択…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "选择文件夹…"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "選取檔案夾…"
+          }
+        }
+      }
+    },
+    "Control Center Access": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "コントロールセンターへのアクセス"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "访问控制中心设置"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "取用控制中心設定"
           }
         }
       }
@@ -287,6 +353,28 @@
         }
       }
     },
+    "Couldn’t save folder access. Select the folder again.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アクセス許可を保存できませんでした。フォルダをもう一度選択してください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法保存访问权限，请重新选择文件夹。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無法儲存取用權限，請重新選取檔案夾。"
+          }
+        }
+      }
+    },
     "Diagnostics copied": {
       "localizations": {
         "ja": {
@@ -349,28 +437,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "偵測到重複目標，未進行變更。"
-          }
-        }
-      }
-    },
-    "Full Disk Access": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "フルディスクアクセス"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "完全磁盘访问权限"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "完全磁碟存取權限"
           }
         }
       }
@@ -529,46 +595,24 @@
         }
       }
     },
-    "Open System Settings…": {
+    "QuietAX needs access to the Control Center Preferences folder to change the menu bar icon.": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "システム設定を開く…"
+            "value": "メニューバーのアイコンを変更するため、コントロールセンターの「Preferences」フォルダへのアクセスを許可してください。"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "打开系统设置…"
+            "value": "请允许 QuietAX 访问控制中心的 Preferences 文件夹，以便更改菜单栏图标的显示状态。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "開啟「系統設定」…"
-          }
-        }
-      }
-    },
-    "Permission granted. Reopen QuietAX to apply.": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "フルディスクアクセスが許可されました。変更を反映するには、QuietAX を開き直してください。"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "权限已授予，请重新打开 QuietAX。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "權限已授予，請重新開啟 QuietAX。"
+            "value": "請允許 QuietAX 取用控制中心的 Preferences 檔案夾，以更改選單列圖示的顯示狀態。"
           }
         }
       }
@@ -591,28 +635,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "結束"
-          }
-        }
-      }
-    },
-    "Quit & Reopen": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "終了して再度開く"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "退出并重新打开"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "結束並重新開啟"
           }
         }
       }
@@ -723,6 +745,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "要重新啟動選單列嗎？"
+          }
+        }
+      }
+    },
+    "Select the Preferences folder inside group.com.apple.controlcenter.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「group.com.apple.controlcenter」内の「Preferences」フォルダを選択してください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请选择 group.com.apple.controlcenter 下的 Preferences 文件夹。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "請選取 group.com.apple.controlcenter 內的 Preferences 檔案夾。"
           }
         }
       }
@@ -855,28 +899,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "選單列記錄格式已變更。"
-          }
-        }
-      }
-    },
-    "To change Control Center settings, enable QuietAX in Full Disk Access.": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "コントロールセンターの設定を変更するには、「フルディスクアクセス」で QuietAX を許可してください。"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "请在「完全磁盘访问权限」中允许 QuietAX 访问控制中心设置。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "請在「完全磁碟存取權限」中允許 QuietAX 存取控制中心設定。"
           }
         }
       }

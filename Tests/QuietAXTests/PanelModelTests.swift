@@ -1,18 +1,12 @@
 import Foundation
 import Testing
 
-private final class AccessProbe: AccessProbing {
-  var state: AccessState = .granted
-  func probeAccess() -> AccessState { state }
-}
-
 @MainActor
 @Suite("PanelModel")
 final class PanelModelTests {
   private let suite = "QuietAXTests." + UUID().uuidString
   private let directory = FileManager.default.temporaryDirectory.appendingPathComponent(
     UUID().uuidString)
-  private let access = AccessProbe()
   private let source = StatusItemSource()
   private let store: MemoryStore
   private let defaults: UserDefaults
@@ -35,7 +29,9 @@ final class PanelModelTests {
     -> PanelModel
   {
     PanelModel(
-      engine: Engine(store, cycleSettle: 0), probe: access, loginItem: loginItem ?? login,
+      engine: Engine(store, cycleSettle: 0),
+      preferences: ControlCenterPreferences(directory: directory, defaults: defaults),
+      loginItem: loginItem ?? login,
       unlockProbe: source, statusItemObserver: source, defaults: defaults,
       installNeedsMove: false, launchedAtLogin: launchedAtLogin)
   }
@@ -104,31 +100,25 @@ final class PanelModelTests {
 
   @Test(arguments: [false, true])
   func accessGrantHidesOnceEvenWithAutoHideDisabled(relaunch: Bool) async throws {
-    access.state = .denied
+    try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
     store.blocked = .read
     var model = makeModel()
     model.setAutoHide(false)
-    #expect(model.showsAccessGuide && !model.needsRelaunchForAccess)
     model.start(.check)
     try await waitUntil { !model.busy }
-    #expect(model.report.accessIssue == .read && !model.report.ready)
+    #expect(model.showsAccessGuide && model.report.accessIssue == .read)
     model.restartMenuBar { Issue.record("Unexpected restart during access setup") }
-    #expect(!model.busy)
-    if !relaunch {
-      model.recheckAccess()
-      try await waitUntil { !model.busy }
-      #expect(model.showsAccessGuide && store.allowedWrites.isEmpty)
-    }
+    model.authorizeFolder(directory.deletingLastPathComponent())
+    #expect(model.folderError != nil && model.showsAccessGuide)
+    #expect(!model.busy && store.allowedWrites.isEmpty)
 
-    access.state = .granted
-    model.refreshAccess()
-    #expect(model.needsRelaunchForAccess)
     store.blocked = nil
     if relaunch {
       model = try await open()
     } else {
-      model.recheckAccess()
+      model.authorizeFolder(directory)
       try await waitUntil { !model.busy }
+      #expect(model.folderError == nil)
     }
     #expect(model.report.ready && !model.showsAccessGuide && !model.monitoring)
     #expect(store.allowedWrites == [true, false])
