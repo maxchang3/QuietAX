@@ -51,6 +51,7 @@ macOS displays the "System & App Protection Override" menu bar icon via the syst
 
 - **Lock & Unlock Coordination:** Pairs listeners for screen lock (`com.apple.screenIsLocked` / system sleep) and unlock (`com.apple.screenIsUnlocked`) notifications. On lock, `isAllowed` is pre-set to `true`; after unlock, QuietAX polls read-only for up to 1.5 seconds until the lock screen is dismissed and `AXVisualSupportAgent` recreates its status item record, then performs a single write of `false` to hide it (falling back to a `true → false` transition if not pre-set).
 - **Non-Lock Triggers:** Combines Darwin notifications and `FSEvents` to monitor changes to `~/Library/Preferences/com.apple.accessibility.AXVisualSupportAgent.plist`, covering cases such as a Live Activity ending (switching back to the menu bar icon ~60 seconds after closing a protected app), toggling Live Activities in System Settings, and delayed icon creation after boot.
+- With auto-hide on, QuietAX checks for the icon again when `MenuBarAgent` or `AXVisualSupportAgent` starts.
 
 > **Known Limitation:** Because the write must happen after the icon is recreated rather than intercepting it before rendering, the icon will still **appear briefly before disappearing** under certain conditions.
 

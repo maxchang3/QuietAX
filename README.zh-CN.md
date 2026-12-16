@@ -51,6 +51,7 @@ macOS 通过系统代理进程 `com.apple.accessibility.AXVisualSupportAgent` �
 
 - **锁屏与解锁联动**：配对监听系统的锁屏（`com.apple.screenIsLocked` / 系统休眠）与解锁（`com.apple.screenIsUnlocked`）通知。锁屏时提前将 `isAllowed` 预置为 `true`；解锁后进行最长 1.5 秒的只读检测，待锁屏界面退场且 `AXVisualSupportAgent` 重建状态项记录后，直接单次写入 `false` 完成隐藏（若未提前预置，则自动回退为 `true → false` 切换）。
 - **非锁屏场景监听**：结合 Darwin 通知与 `FSEvents` 监听 `~/Library/Preferences/com.apple.accessibility.AXVisualSupportAgent.plist` 的变化，覆盖实时活动结束（如受保护应用关闭约 60 秒后切回菜单栏图标）、系统设置切换实时活动以及开机后延迟重建等场景。
+- 开启自动隐藏后，QuietAX 会在 `MenuBarAgent` 或 `AXVisualSupportAgent` 启动时重新检查独立图标。
 
 > **已知限制**：由于写入操作必须在图标重建后触发，无法在渲染前拦截，因此图标在特定时机下仍会**短暂出现后再消失**。
 

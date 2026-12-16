@@ -5,8 +5,16 @@ import os
 // can be pending, and ordinary hints never replace a stronger request.
 final class AutoHideCoordinator: NSObject {
   static let unlockTimeoutSeconds: TimeInterval = 1.5
-  private static let unlockFallbackDelay: TimeInterval = 0.275
   private static let recentHideEchoWindow: TimeInterval = 10
+
+  // Only these events justify reapplying when the old autosave entry never disappeared.
+  private func fallbackDelay(for reason: HideReason) -> TimeInterval? {
+    switch reason {
+    case .unlock: return 0.275
+    case .agentLaunch: return 1
+    default: return nil
+    }
+  }
 
   private enum Phase {
     case idle, armed
@@ -140,6 +148,10 @@ final class AutoHideCoordinator: NSObject {
       autoHideLog.debug("coalesced event=\(event.rawValue, privacy: .public)")
       return
     case .watching(let reason, _, _):
+      if event == .agentLaunched && fallbackDelay(for: reason) == nil {
+        cancelPending(cause: event.rawValue)
+        break
+      }
       // Sample the existing watch without losing its deadline or unlock fallback.
       autoHideLog.debug(
         "coalesced event=\(event.rawValue, privacy: .public) reason=\(reason.rawValue, privacy: .public)"
@@ -154,9 +166,11 @@ final class AutoHideCoordinator: NSObject {
     let present = snap.statusItemAutosavePresent
     let wasPresent = lastStatusItemPresent
     lastStatusItemPresent = present
-    if !present && wasPresent { prearm(event.rawValue) }
+    if !present && wasPresent && event != .agentLaunched { prearm(event.rawValue) }
 
     switch event {
+    case .agentLaunched:
+      watch(.agentLaunch, sawAbsent: !present)
     case .preferencesChanged:
       guard present, !wasPresent || !isRecentHide else { return }
       requestHide(.preferencesChanged)
@@ -190,7 +204,9 @@ final class AutoHideCoordinator: NSObject {
     let snap = probe.probeUnlock()
     let elapsed = now().timeIntervalSince(since)
     if !snap.statusItemAutosavePresent {
-      if reason != .unlock && lastStatusItemPresent { prearm("status item cleared") }
+      if fallbackDelay(for: reason) == nil && lastStatusItemPresent {
+        prearm("status item cleared")
+      }
       lastStatusItemPresent = false
       if !sawAbsent { phase = .watching(reason, since: since, sawAbsent: true) }
     } else if !snap.lockWindowVisible {
@@ -200,13 +216,14 @@ final class AutoHideCoordinator: NSObject {
         scheduleHide(reason)
         return
       }
-      if reason != .unlock && preferencesChanged && !isRecentHide {
+      if let delay = fallbackDelay(for: reason) {
+        if elapsed >= min(delay, timeout) {
+          autoHideLog.notice("fallback trigger at +\(Int(elapsed * 1000))ms")
+          requestHide(reason)
+          return
+        }
+      } else if preferencesChanged && !isRecentHide {
         requestHide(.preferencesChanged)
-        return
-      }
-      if reason == .unlock && elapsed >= min(Self.unlockFallbackDelay, timeout) {
-        autoHideLog.notice("fallback trigger at +\(Int(elapsed * 1000))ms")
-        requestHide(reason)
         return
       }
     }

@@ -180,6 +180,7 @@ struct SystemUnlockProbe: UnlockProbing {
 }
 
 enum StatusItemEvent: String {
+  case agentLaunched
   case preferencesChanged
   case hiddenClientsChanged
   case eventTapAdded
@@ -200,6 +201,8 @@ final class SystemStatusItemObserver: StatusItemObserving {
   private var stream: FSEventStreamRef?
   private var handler: ((StatusItemEvent) -> Void)?
   private var observingDarwin = false
+  private var applicationsObservation: NSKeyValueObservation?
+  private var agents = Set<NSRunningApplication>()
 
   init(
     preferencesDirectory: String = NSHomeDirectory() + "/Library/Preferences",
@@ -219,14 +222,33 @@ final class SystemStatusItemObserver: StatusItemObserving {
   func start(handler: @escaping (StatusItemEvent) -> Void) {
     stop()
     self.handler = handler
+    // Both agents are LSUIElement apps, excluded from didLaunchApplicationNotification.
+    let workspace = NSWorkspace.shared
+    agents = Self.runningAgents()
+    applicationsObservation = workspace.observe(\.runningApplications) { [weak self] _, _ in
+      guard let self else { return }
+      let current = Self.runningAgents()
+      let launched = !current.isSubset(of: self.agents)
+      self.agents = current
+      if launched { self.handler?(.agentLaunched) }
+    }
     startDarwinNotifications()
     startFSEvents()
   }
 
   func stop() {
+    applicationsObservation = nil
+    agents.removeAll()
     stopFSEvents()
     stopDarwinNotifications()
     handler = nil
+  }
+
+  private static func runningAgents() -> Set<NSRunningApplication> {
+    Set(
+      [agentID, "com.apple.MenuBarAgent"].flatMap {
+        NSRunningApplication.runningApplications(withBundleIdentifier: $0)
+      })
   }
 
   private func startDarwinNotifications() {

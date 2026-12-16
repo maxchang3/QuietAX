@@ -128,7 +128,8 @@ final class DefaultsStore: Store, AccessProbing {
     case .granted: return
     case .denied: throw AccessIssue.read
     case .missing:
-      throw Problem(L("Control Center preferences file not found. Check the menu bar settings first."))
+      throw Problem(
+        L("Control Center preferences file not found. Check the menu bar settings first."))
     case .unavailable:
       throw Problem(L("Could not open the Control Center preferences file. Try again later."))
     }
@@ -158,7 +159,8 @@ final class DefaultsStore: Store, AccessProbing {
     CFPreferencesSetValue(
       tableKey as CFString, new.data as CFData, domainCF, kCFPreferencesCurrentUser,
       kCFPreferencesAnyHost)
-    guard CFPreferencesSynchronize(domainCF, kCFPreferencesCurrentUser, kCFPreferencesAnyHost) else {
+    guard CFPreferencesSynchronize(domainCF, kCFPreferencesCurrentUser, kCFPreferencesAnyHost)
+    else {
       throw AccessIssue.write
     }
   }
@@ -191,7 +193,7 @@ let autoHideLog = Logger(subsystem: "me.maxchang.quietax", category: "autoHide")
 
 enum HideReason: String {
   case manual, toggle, login, accessGranted, configuration
-  case unlock, preferencesChanged, eventTap, liveActivity
+  case unlock, preferencesChanged, eventTap, liveActivity, agentLaunch
 }
 
 enum Operation: Equatable {

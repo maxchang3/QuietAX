@@ -46,6 +46,36 @@ final class AutoHideCoordinatorTests {
     #expect(hides == [.unlock])
   }
 
+  @Test func agentLaunchReappliesOnceEvenWhenThePreviousHideWasRecent() {
+    start()
+    coordinator.didApplyHide()
+    source.emit(.hiddenClientsChanged)
+    source.emit(.agentLaunched)
+    now.addTimeInterval(0.6)
+    source.emit(.agentLaunched)
+    #expect(hides.isEmpty)
+    now.addTimeInterval(0.5)
+    source.emit(.preferencesChanged)
+    #expect(hides == [.agentLaunch])
+  }
+
+  @Test func agentLaunchWithNoItemDoesNotChangeSettingsOrPreemptUnlock() {
+    start()
+    source.present = false
+    source.emit(.agentLaunched)
+    now.addTimeInterval(2)
+    source.emit(.preferencesChanged)
+    #expect(hides.isEmpty && prearms == 0)
+
+    coordinator.lock(event)
+    source.emit(.agentLaunched)
+    coordinator.unlock(event)
+    source.present = true
+    now.addTimeInterval(0.3)
+    source.emit(.agentLaunched)
+    #expect(hides == [.unlock])
+  }
+
   @Test func liveActivityChangeCannotReplaceScheduledEventTapHide() async throws {
     source.present = false
     start()
