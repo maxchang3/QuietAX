@@ -79,5 +79,18 @@ runs:
         mkdir stage
         ditto "$APP" stage/QuietAX.app
         ln -s /Applications stage/Applications
-        hdiutil create -volname QuietAX -srcfolder stage -ov -format UDZO \
-          "dist/QuietAX-$VERSION.dmg"
+        DMG="dist/QuietAX-$VERSION.dmg"
+        sync
+        for attempt in 1 2 3 4 5; do
+          rm -f "$DMG"
+          if hdiutil create -volname QuietAX -srcfolder stage -ov -format UDZO "$DMG"; then
+            break
+          fi
+          if [[ "$attempt" == 5 ]]; then
+            echo "::error::hdiutil failed to create $DMG after 5 attempts"
+            exit 1
+          fi
+          echo "hdiutil create failed (attempt $attempt/5), retrying..." >&2
+          sleep 2
+        done
+        test -f "$DMG"
