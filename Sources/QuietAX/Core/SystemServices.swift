@@ -177,7 +177,6 @@ final class SystemStatusItemObserver: StatusItemObserving {
   private var handler: ((StatusItemEvent) -> Void)?
   private var observingDarwin = false
   private var applicationsObservation: NSKeyValueObservation?
-  private var agents = Set<NSRunningApplication>()
 
   init(
     preferencesDirectory: String = NSHomeDirectory() + "/Library/Preferences",
@@ -198,14 +197,14 @@ final class SystemStatusItemObserver: StatusItemObserving {
     stop()
     self.handler = handler
     // Both agents are LSUIElement apps, excluded from didLaunchApplicationNotification.
-    let workspace = NSWorkspace.shared
-    agents = Self.runningAgents()
-    applicationsObservation = workspace.observe(\.runningApplications) { [weak self] _, _ in
-      guard let self else { return }
-      let current = Self.runningAgents()
-      let launched = !current.isSubset(of: self.agents)
-      self.agents = current
-      if launched { self.handler?(.agentLaunched) }
+    // A bundle lookup during an unrelated removal can briefly return no agents.
+    // Use the inserted applications themselves, never a diff of two lookups.
+    applicationsObservation = NSWorkspace.shared.observe(\.runningApplications, options: .new) {
+      [weak self] _, change in
+      guard
+        Self.agentInserted(change.kind, bundleIDs: change.newValue?.compactMap(\.bundleIdentifier))
+      else { return }
+      self?.handler?(.agentLaunched)
     }
     startDarwinNotifications()
     startFSEvents()
@@ -213,17 +212,14 @@ final class SystemStatusItemObserver: StatusItemObserving {
 
   func stop() {
     applicationsObservation = nil
-    agents.removeAll()
     stopFSEvents()
     stopDarwinNotifications()
     handler = nil
   }
 
-  private static func runningAgents() -> Set<NSRunningApplication> {
-    Set(
-      [agentID, "com.apple.MenuBarAgent"].flatMap {
-        NSRunningApplication.runningApplications(withBundleIdentifier: $0)
-      })
+  static func agentInserted(_ kind: NSKeyValueChange, bundleIDs: [String]?) -> Bool {
+    kind == .insertion
+      && bundleIDs?.contains { $0 == agentID || $0 == "com.apple.MenuBarAgent" } == true
   }
 
   private func startDarwinNotifications() {

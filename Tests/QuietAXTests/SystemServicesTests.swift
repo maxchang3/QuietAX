@@ -4,6 +4,18 @@ import Testing
 
 @Suite("System services")
 struct SystemServicesTests {
+  @Test func onlyTargetInsertionsSignalAnAgentLaunch() {
+    let inserted = SystemStatusItemObserver.agentInserted
+    let other = "org.test.accessory"
+    let menu = "com.apple.MenuBarAgent"
+    #expect(!inserted(.removal, nil))
+    #expect(!inserted(.insertion, [other]))
+    #expect(!inserted(.setting, [menu, agentID, other]))
+    #expect(!inserted(.removal, [agentID]))
+    #expect(inserted(.insertion, [other, agentID]))
+    #expect(inserted(.insertion, [menu]))
+  }
+
   @Test @MainActor func systemStatusItemObserverDetectsTargetPlistWrites() async throws {
     let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
     try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
