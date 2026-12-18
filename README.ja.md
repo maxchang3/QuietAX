@@ -1,5 +1,5 @@
 <div align="center">
-  <img src="./assets/banner.svg" alt="QuietAX バナー" width="50%">
+  <img src="./assets/banner.svg" alt="QuietAX バナー" width="100%">
   <h1>QuietAX</h1>
   <p>macOS のメニューバーに表示される「システムとアプリの保護の上書き」のアイコンを自動的に隠すアプリです。</p>
   <p>

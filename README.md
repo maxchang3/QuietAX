@@ -1,5 +1,5 @@
 <div align="center">
-  <img src="./assets/banner.svg" alt="QuietAX banner" width="50%">
+  <img src="./assets/banner.svg" alt="QuietAX banner" width="100%">
   <h1>QuietAX</h1>
   <p>Automatically hide the "System & App Protection Override" icon from the macOS menu bar.</p>
   <p>

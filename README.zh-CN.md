@@ -1,5 +1,5 @@
 <div align="center">
-  <img src="./assets/banner.svg" alt="QuietAX 横幅" width="50%">
+  <img src="./assets/banner.svg" alt="QuietAX 横幅" width="100%">
   <h1>QuietAX</h1>
   <p>自动隐藏 macOS 菜单栏中的「系统与 App 保护覆盖」图标。</p>
   <p>
