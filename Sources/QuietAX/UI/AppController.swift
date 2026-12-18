@@ -1,9 +1,11 @@
 import AppKit
+import Sparkle
 import SwiftUI
 
 final class Controller: NSObject, NSApplicationDelegate, NSWindowDelegate {
   let model: PanelModel
   var window: NSWindow!
+  private var updates: SPUStandardUpdaterController?
 
   init(model: PanelModel) {
     self.model = model
@@ -13,11 +15,18 @@ final class Controller: NSObject, NSApplicationDelegate, NSWindowDelegate {
   func applicationDidFinishLaunching(_ note: Notification) {
     setupMenu()
     let launchedAtLogin = LaunchSource.launchedAtLogin
-    let host = NSHostingController(rootView: Panel(model: model))
+    #if !DEBUG
+      if !model.installNeedsMove {
+        updates = SPUStandardUpdaterController(
+          startingUpdater: true, updaterDelegate: nil, userDriverDelegate: nil)
+      }
+    #endif
+    let host = NSHostingController(rootView: Panel(model: model, updater: updates?.updater))
     host.sizingOptions = [.preferredContentSize, .minSize, .maxSize, .intrinsicContentSize]
     window = NSWindow(contentViewController: host)
     window.title = "QuietAX"
     window.styleMask = [.titled, .closable]
+    window.isMovableByWindowBackground = true
     window.isReleasedWhenClosed = false
     window.delegate = self
     if !window.setFrameUsingName("QuietAXWindow") { window.center() }

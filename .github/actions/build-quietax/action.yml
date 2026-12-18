@@ -48,6 +48,7 @@ runs:
         xcodebuild test \
           -project QuietAX.xcodeproj \
           -scheme QuietAX \
+          -onlyUsePackageVersionsFromResolvedFile \
           -destination 'platform=macOS' \
           -derivedDataPath DerivedData
 
@@ -64,10 +65,11 @@ runs:
         xcodebuild build \
           -project QuietAX.xcodeproj \
           -scheme QuietAX \
+          -onlyUsePackageVersionsFromResolvedFile \
           -configuration Release \
           -destination 'platform=macOS,arch=arm64' \
           -derivedDataPath DerivedData "${settings[@]}"
-        codesign --verify --strict --verbose=2 DerivedData/Build/Products/Release/QuietAX.app
+        codesign --verify --deep --strict --verbose=2 DerivedData/Build/Products/Release/QuietAX.app
 
     - name: Package
       shell: bash

@@ -48,13 +48,33 @@ jobs:
         with:
           tag: ${{ needs.release-please.outputs.tag_name }}
 
+      - name: Sign the DMG and Sparkle feed
+        env:
+          SPARKLE_PRIVATE_KEY: ${{ secrets.SPARKLE_PRIVATE_KEY }}
+          TAG: ${{ needs.release-please.outputs.tag_name }}
+          VERSION: ${{ steps.build.outputs.version }}
+        run: |
+          set -euo pipefail
+          tools=DerivedData/SourcePackages/artifacts/sparkle/Sparkle/bin
+          release="https://github.com/$GITHUB_REPOSITORY/releases"
+          printf '%s\n' "${SPARKLE_PRIVATE_KEY:?Missing Sparkle signing key}" |
+            "$tools/generate_appcast" --ed-key-file - \
+              --download-url-prefix "$release/download/$TAG/" \
+              --full-release-notes-url "$release/tag/$TAG" dist
+          signature=$(xmllint --xpath 'string(/rss/channel/item/enclosure/@*[local-name()="edSignature"])' dist/appcast.xml)
+          test -n "$signature"
+          printf '%s\n' "$SPARKLE_PRIVATE_KEY" | "$tools/sign_update" --ed-key-file - --verify dist/appcast.xml
+          printf '%s\n' "$SPARKLE_PRIVATE_KEY" | "$tools/sign_update" --ed-key-file - --verify "dist/QuietAX-$VERSION.dmg" "$signature"
+
       - name: Upload release assets
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           TAG: ${{ needs.release-please.outputs.tag_name }}
           VERSION: ${{ steps.build.outputs.version }}
-        run: gh release upload "$TAG" "dist/QuietAX-$VERSION.dmg" --clobber
+        run: |
+          gh release upload "$TAG" "dist/QuietAX-$VERSION.dmg" --clobber
+          gh release upload "$TAG" dist/appcast.xml --clobber
 
       - name: Check out Homebrew tap
         uses: actions/checkout@v7
@@ -71,6 +91,10 @@ jobs:
           SHA=$(shasum -a 256 "../dist/QuietAX-$VERSION.dmg" | awk '{print $1}')
           export SHA
           perl -pi -e 's/^  version "[^"]*"/  version "$ENV{VERSION}"/; s/^  sha256 "[^"]*"/  sha256 "$ENV{SHA}"/' Casks/quietax.rb
+          if ! grep -q '^  auto_updates true$' Casks/quietax.rb; then
+            perl -pi -e 'print "  auto_updates true\n" if /^  depends_on arch:/' Casks/quietax.rb
+          fi
+          grep -q '^  auto_updates true$' Casks/quietax.rb
           ruby -c Casks/quietax.rb
           if git diff --quiet; then
             echo "Homebrew cask is already up to date."

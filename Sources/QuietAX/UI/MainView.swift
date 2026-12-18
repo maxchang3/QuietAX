@@ -1,26 +1,45 @@
 import AppKit
+import Sparkle
 import SwiftUI
 
 struct Panel: View {
   @ObservedObject var model: PanelModel
+  let updater: SPUUpdater?
   @State private var confirmingMenuBarRestart = false
   @State private var copying = false
   @State private var copyFailed = false
 
   var body: some View {
-    VStack(alignment: .leading, spacing: 14) {
-      if model.installNeedsMove {
-        moveView
-      } else if model.showsAccessGuide {
-        accessView
-      } else {
-        mainView
+    VStack(spacing: 0) {
+      Group {
+        if model.installNeedsMove {
+          moveView
+        } else if model.showsAccessGuide {
+          accessView
+        } else {
+          mainView
+        }
+      }
+      .padding(20)
+
+      if let updater {
+        Divider()
+        UpdateControls(updater: updater)
+          .padding(.horizontal, 20)
+          .padding(.vertical, 10)
+          .background(.quaternary.opacity(0.4))
       }
     }
     .fixedSize(horizontal: false, vertical: true)
-    .padding(20)
-    .frame(width: 320)
+    .frame(width: 340)
     .alert("Couldn't copy diagnostics", isPresented: $copyFailed) {}
+  }
+
+  private func errorText(_ message: String) -> some View {
+    Text(message)
+      .font(.caption)
+      .foregroundStyle(.orange)
+      .fixedSize(horizontal: false, vertical: true)
   }
 
   private var copyButton: some View {
@@ -42,17 +61,20 @@ struct Panel: View {
 
   private var moveView: some View {
     VStack(alignment: .leading, spacing: 12) {
-      Text("Move QuietAX to Applications").font(.headline)
+      Label("Move QuietAX to Applications", systemImage: "arrow.up.forward.app")
+        .font(.headline)
       Text("Reopen it from Applications so macOS keeps permissions and login items.")
         .font(.callout)
         .foregroundStyle(.secondary)
         .fixedSize(horizontal: false, vertical: true)
-      HStack {
+      HStack(spacing: 8) {
         Button("Quit") { NSApp.terminate(nil) }.keyboardShortcut("q")
         Spacer()
         Button("Show in Finder") { revealApp() }
           .buttonStyle(.borderedProminent)
+          .keyboardShortcut(.defaultAction)
       }
+      .padding(.top, 4)
     }
   }
 
@@ -67,12 +89,12 @@ struct Panel: View {
       .foregroundStyle(.secondary)
       .fixedSize(horizontal: false, vertical: true)
       if let error = model.folderError {
-        Text(error)
-          .font(.caption)
-          .foregroundStyle(.orange)
-          .fixedSize(horizontal: false, vertical: true)
+        errorText(error)
       }
-      HStack {
+      copyButton
+        .buttonStyle(.link)
+        .font(.callout)
+      HStack(spacing: 8) {
         Button("Quit") { NSApp.terminate(nil) }.keyboardShortcut("q")
         Spacer()
         if model.busy { ProgressView().controlSize(.small) }
@@ -83,8 +105,9 @@ struct Panel: View {
         }
         .disabled(model.busy || copying)
         .buttonStyle(.borderedProminent)
+        .keyboardShortcut(.defaultAction)
       }
-      copyButton.buttonStyle(.link)
+      .padding(.top, 4)
     }
   }
 
@@ -101,22 +124,23 @@ struct Panel: View {
       .controlSize(.large)
       .disabled(!model.report.ready || model.busy)
       .frame(maxWidth: .infinity)
-      .padding(.top, 8)
+      .padding(.vertical, 8)
 
       if model.report.failed {
-        copyButton.buttonStyle(.link)
-        Text(model.report.detail)
-          .font(.caption)
-          .foregroundStyle(.orange)
-          .multilineTextAlignment(.center)
-          .fixedSize(horizontal: false, vertical: true)
-          .frame(maxWidth: .infinity)
+        VStack(spacing: 6) {
+          errorText(model.report.detail)
+            .multilineTextAlignment(.center)
+            .frame(maxWidth: .infinity)
+          copyButton
+            .buttonStyle(.link)
+            .font(.callout)
+        }
       }
 
       Divider()
 
       VStack(alignment: .leading, spacing: 8) {
-        HStack(spacing: 0) {
+        HStack(alignment: .firstTextBaseline, spacing: 8) {
           Toggle(
             "Launch at Login",
             isOn: Binding(
@@ -124,23 +148,18 @@ struct Panel: View {
               set: { model.setLaunchAtLogin($0) })
           )
           .toggleStyle(.checkbox)
+          .lineLimit(1)
           Spacer(minLength: 8)
           if model.report.ready {
             iconHelpButton
           }
         }
         if let error = model.loginItemError {
-          Text(error)
-            .font(.caption)
-            .foregroundStyle(.orange)
-            .fixedSize(horizontal: false, vertical: true)
+          errorText(error)
             .padding(.leading, 20)
         }
         if model.report.ready, let error = model.menuBarRestartError {
-          Text(error)
-            .font(.caption)
-            .foregroundStyle(.orange)
-            .fixedSize(horizontal: false, vertical: true)
+          errorText(error)
         }
       }
       .frame(maxWidth: .infinity, alignment: .leading)
@@ -148,8 +167,10 @@ struct Panel: View {
       HStack(spacing: 8) {
         Button("Quit") { NSApp.terminate(nil) }.keyboardShortcut("q")
         Spacer()
+        if model.busy { ProgressView().controlSize(.small) }
         primaryAction
           .buttonStyle(.borderedProminent)
+          .keyboardShortcut(.defaultAction)
           .disabled(model.busy)
       }
     }
@@ -161,6 +182,7 @@ struct Panel: View {
     }
     .buttonStyle(.link)
     .font(.callout)
+    .lineLimit(1)
     .disabled(model.busy)
     .alert("Restart the menu bar?", isPresented: $confirmingMenuBarRestart) {
       copyButton
@@ -185,5 +207,57 @@ struct Panel: View {
 
   private func revealApp() {
     NSWorkspace.shared.activateFileViewerSelecting([Bundle.main.bundleURL])
+  }
+}
+
+private struct UpdateControls: View {
+  let updater: SPUUpdater
+  @State private var canCheck = false
+  @State private var checks = false
+  @State private var downloads = false
+
+  private var versionLabel: String {
+    guard
+      let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString")
+        as? String, !version.isEmpty
+    else { return "" }
+    return "v\(version)"
+  }
+
+  var body: some View {
+    HStack(spacing: 8) {
+      if !versionLabel.isEmpty {
+        Text(versionLabel)
+          .foregroundStyle(.secondary)
+          .monospacedDigit()
+      }
+      Spacer(minLength: 8)
+      Button("Check for Updates…") { updater.checkForUpdates() }
+        .buttonStyle(.link)
+        .lineLimit(1)
+        .disabled(!canCheck)
+      Menu {
+        Toggle(
+          "Automatically Check for Updates",
+          isOn: Binding(get: { checks }, set: { updater.automaticallyChecksForUpdates = $0 }))
+        Toggle(
+          "Automatically Download and Install Updates",
+          isOn: Binding(get: { downloads }, set: { updater.automaticallyDownloadsUpdates = $0 })
+        )
+        .disabled(!checks)
+      } label: {
+        Label("Update Settings", systemImage: "gearshape")
+          .labelStyle(.iconOnly)
+          .foregroundStyle(.secondary)
+      }
+      .menuStyle(.borderlessButton)
+      .menuIndicator(.hidden)
+      .fixedSize()
+      .help("Update Settings")
+    }
+    .font(.callout)
+    .onReceive(updater.publisher(for: \.canCheckForUpdates)) { canCheck = $0 }
+    .onReceive(updater.publisher(for: \.automaticallyChecksForUpdates)) { checks = $0 }
+    .onReceive(updater.publisher(for: \.automaticallyDownloadsUpdates)) { downloads = $0 }
   }
 }

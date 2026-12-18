@@ -55,6 +55,12 @@ defaults write com.apple.liveactivitiesd AppAuthorizationRecords -dict-add com.a
 
 > **注意**　このコマンドは、信頼していないアプリも含め、**すべてのアプリ**でこの種類のライブアクティビティをオフにします。変更を反映するには、ログアウトするか、Mac を再起動する必要がある場合があります。
 
+## アップデート
+
+初期設定では毎日アップデートを確認します。ウインドウ下部の **「アップデートを確認…」** から手動で確認できるほか、隣の歯車ボタン（**「アップデート設定」**）で自動確認のオン／オフや、**「アップデートを自動的にダウンロードしてインストール」**（初期設定はオフ）を切り替えられます。
+
+Homebrew Cask には `auto_updates true` が設定されているため、通常の `brew upgrade` ではスキップされます。Homebrew で管理したい場合は自動確認をオフにし、`brew upgrade --cask maxchang3/tap/quietax` で更新してください。
+
 ## 仕組み
 
 アプリが「[システムとアプリの保護のオーバーライド](https://developer.apple.com/jp/news/?id=oqng0zjk)」の権限を使って別のアプリを操作すると、macOS はシステムエージェント `com.apple.accessibility.AXVisualSupportAgent` を通じてインジケータを表示します。QuietAX は `CFPreferences` で以下の設定を読み書きし、メニューバーのアイコンを隠したり、再表示したりします。
@@ -103,6 +109,9 @@ xcodebuild build \
   -destination 'platform=macOS' \
   -derivedDataPath build
 ```
+
+- **Sparkle**　Xcode が Swift Package Manager 経由で自動的に解決します。Debug ビルドではアップデータは起動しません。
+- **リリース署名**　リリースワークフローは GitHub Actions のシークレット `SPARKLE_PRIVATE_KEY` を使って DMG と `appcast.xml` に署名します。対応する公開鍵は `Info.plist` の `SUPublicEDKey` と一致している必要があります。
 
 ## 謝辞
 

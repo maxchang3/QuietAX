@@ -47,6 +47,12 @@ defaults write com.apple.liveactivitiesd AppAuthorizationRecords -dict-add com.a
 
 > **Note:** This disables `AXVisualSupportAgent` Live Activities for **all** apps (including untrusted ones) and may require logging out or restarting to take effect.
 
+## Updates
+
+QuietAX checks for updates daily by default. Click **Check for Updates…** at the bottom of the window to check manually, or open the gear menu (**Update Settings**) to turn off automatic checks or enable **Automatically Download and Install Updates** (off by default).
+
+The Homebrew cask is marked as self-updating (`auto_updates true`), so `brew upgrade` skips it by default. If you prefer managing updates with Homebrew, turn off automatic checks and run `brew upgrade --cask maxchang3/tap/quietax`.
+
 ## How It Works
 
 macOS displays the "System & App Protection Override" menu bar icon via the system agent `com.apple.accessibility.AXVisualSupportAgent`. QuietAX reads and writes the following preferences via `CFPreferences` to hide and restore the icon automatically:
@@ -84,6 +90,9 @@ xcodebuild build \
   -destination 'platform=macOS' \
   -derivedDataPath build
 ```
+
+- **Sparkle:** Xcode resolves Sparkle automatically through Swift Package Manager. Debug builds do not start the updater.
+- **Release signing:** The release workflow signs the DMG and `appcast.xml` with the `SPARKLE_PRIVATE_KEY` GitHub Actions secret (its public key must match `SUPublicEDKey` in `Info.plist`).
 
 ## Acknowledgments
 

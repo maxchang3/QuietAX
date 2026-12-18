@@ -48,6 +48,12 @@ defaults write com.apple.liveactivitiesd AppAuthorizationRecords -dict-add com.a
 
 > **注意**：此命令会禁用**所有**应用（含非信任应用）触发的该类实时活动，且可能需要注销或重启后生效。
 
+## 更新
+
+默认每天检查一次更新。点按窗口底部的 **「检查更新…」** 可立即检查；点按右侧的齿轮按钮（**「更新设置」**）可关闭自动检查，或开启 **「自动下载并安装更新」**（默认关闭）。
+
+Homebrew Cask 已标记为应用内自更新（`auto_updates true`），`brew upgrade` 默认会跳过。如果更习惯用 Homebrew 管理更新，可关闭自动检查，使用 `brew upgrade --cask maxchang3/tap/quietax` 升级。
+
 ## 实现原理
 
 macOS 通过系统代理进程 `com.apple.accessibility.AXVisualSupportAgent` 在菜单栏显示「系统与App保护覆盖」图标。QuietAX 基于 `CFPreferences` 读写以下偏好设置，实现图标的自动隐藏与恢复：
@@ -85,6 +91,9 @@ xcodebuild build \
   -destination 'platform=macOS' \
   -derivedDataPath build
 ```
+
+- **Sparkle**：Xcode 会通过 Swift Package Manager 自动解析 Sparkle；Debug 构建不会启动更新器。
+- **发布签名**：发布工作流使用 GitHub Actions 的 `SPARKLE_PRIVATE_KEY` Secret 为 DMG 和 `appcast.xml` 签名，对应公钥须与 `Info.plist` 中的 `SUPublicEDKey` 一致。
 
 ## 致谢
 

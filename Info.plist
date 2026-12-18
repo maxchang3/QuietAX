@@ -39,5 +39,19 @@
 	<true/>
 	<key>NSHighResolutionCapable</key>
 	<true/>
+	<key>SUFeedURL</key>
+	<string>https://github.com/maxchang3/QuietAX/releases/latest/download/appcast.xml</string>
+	<key>SUPublicEDKey</key>
+	<string>gl/a5aVe8emRtiC+swHhdTexXpby5ksphPXR/BUT3pc=</string>
+	<key>SUVerifyUpdateBeforeExtraction</key>
+	<true/>
+	<key>SURequireSignedFeed</key>
+	<true/>
+	<key>SURequireFeedBundleIdentifier</key>
+	<true/>
+	<key>SUEnableAutomaticChecks</key>
+	<true/>
+	<key>SUAutomaticallyUpdate</key>
+	<false/>
 </dict>
 </plist>
