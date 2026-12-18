@@ -1,7 +1,7 @@
 <div align="center">
   <img src="./assets/banner.svg" alt="QuietAX バナー" width="50%">
   <h1>QuietAX</h1>
-  <p>macOS のメニューバーに表示される「システムとアプリの保護の上書き」（<code>AXVisualSupportAgent</code>）のアイコンを自動的に隠すアプリです。</p>
+  <p>macOS のメニューバーに表示される「システムとアプリの保護の上書き」のアイコンを自動的に隠すアプリです。</p>
   <p>
     <a href="README.md">English</a> · <a href="README.zh-CN.md">简体中文</a> · 日本語
   </p>

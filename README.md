@@ -1,7 +1,7 @@
 <div align="center">
   <img src="./assets/banner.svg" alt="QuietAX banner" width="50%">
   <h1>QuietAX</h1>
-  <p>Automatically hide the "System & App Protection Override" (<code>AXVisualSupportAgent</code>) icon from the macOS menu bar.</p>
+  <p>Automatically hide the "System & App Protection Override" icon from the macOS menu bar.</p>
   <p>
     English · <a href="README.zh-CN.md">简体中文</a> · <a href="README.ja.md">日本語</a>
   </p>

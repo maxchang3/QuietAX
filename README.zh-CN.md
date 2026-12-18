@@ -1,7 +1,7 @@
 <div align="center">
   <img src="./assets/banner.svg" alt="QuietAX 横幅" width="50%">
   <h1>QuietAX</h1>
-  <p>自动隐藏 macOS 菜单栏中的「系统与 App 保护覆盖」（<code>AXVisualSupportAgent</code>）图标。</p>
+  <p>自动隐藏 macOS 菜单栏中的「系统与 App 保护覆盖」图标。</p>
   <p>
     <a href="README.md">English</a> · 简体中文 · <a href="README.ja.md">日本語</a>
   </p>
