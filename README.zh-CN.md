@@ -1,8 +1,11 @@
-# QuietAX
-
-[English](README.md) | 简体中文 | [日本語](README.ja.md)
-
-隐藏 macOS 菜单栏中的「系统与App保护覆盖」（`AXVisualSupportAgent`）图标。
+<div align="center">
+  <img src="./assets/banner.svg" alt="QuietAX 横幅" width="50%">
+  <h1>QuietAX</h1>
+  <p>自动隐藏 macOS 菜单栏中的「系统与 App 保护覆盖」（<code>AXVisualSupportAgent</code>）图标。</p>
+  <p>
+    <a href="README.md">English</a> · 简体中文 · <a href="README.ja.md">日本語</a>
+  </p>
+</div>
 
 > **macOS 27.3 新增了这个图标。** 希望苹果尽快提供系统级的关闭选项，现在的设计实在太蠢了。
 > 
