@@ -1,0 +1,73 @@
+import AppKit
+
+@MainActor
+enum MainMenu {
+  static func install(in app: NSApplication, recheck: Selector, help: Selector) {
+    let main = NSMenu()
+    func submenu(_ title: String) -> NSMenu {
+      let menu = NSMenu(title: title)
+      main.addItem(withTitle: title, action: nil, keyEquivalent: "").submenu = menu
+      return menu
+    }
+
+    let application = submenu("QuietAX")
+    application.addItem(
+      withTitle: L("About QuietAX"),
+      action: #selector(NSApplication.orderFrontStandardAboutPanel(_:)),
+      keyEquivalent: "")
+    application.addItem(.separator())
+    let services = NSMenu(title: L("Services"))
+    let servicesItem = application.addItem(
+      withTitle: services.title, action: nil, keyEquivalent: "")
+    servicesItem.submenu = services
+    application.addItem(.separator())
+    application.addItem(
+      withTitle: L("Hide QuietAX"), action: #selector(NSApplication.hide(_:)), keyEquivalent: "h")
+    application.addItem(
+      withTitle: L("Hide Others"), action: #selector(NSApplication.hideOtherApplications(_:)),
+      keyEquivalent: "h"
+    ).keyEquivalentModifierMask = [.option, .command]
+    application.addItem(
+      withTitle: L("Show All"), action: #selector(NSApplication.unhideAllApplications(_:)),
+      keyEquivalent: "")
+    application.addItem(.separator())
+    application.addItem(
+      withTitle: L("Quit QuietAX"), action: #selector(NSApplication.terminate(_:)),
+      keyEquivalent: "q")
+
+    submenu(L("File")).addItem(
+      withTitle: L("Close"), action: #selector(NSWindow.performClose(_:)), keyEquivalent: "w")
+
+    let edit = submenu(L("Edit"))
+    edit.addItem(withTitle: L("Undo"), action: NSSelectorFromString("undo:"), keyEquivalent: "z")
+    edit.addItem(withTitle: L("Redo"), action: NSSelectorFromString("redo:"), keyEquivalent: "Z")
+    edit.addItem(.separator())
+    edit.addItem(withTitle: L("Cut"), action: #selector(NSText.cut(_:)), keyEquivalent: "x")
+    edit.addItem(withTitle: L("Copy"), action: #selector(NSText.copy(_:)), keyEquivalent: "c")
+    edit.addItem(withTitle: L("Paste"), action: #selector(NSText.paste(_:)), keyEquivalent: "v")
+    edit.addItem(
+      withTitle: L("Select All"), action: #selector(NSText.selectAll(_:)), keyEquivalent: "a")
+
+    submenu(L("View")).addItem(
+      withTitle: L("Recheck"), action: recheck, keyEquivalent: "r"
+    ).target = app.delegate
+
+    let window = submenu(L("Window"))
+    window.addItem(
+      withTitle: L("Minimize"), action: #selector(NSWindow.performMiniaturize(_:)),
+      keyEquivalent: "m")
+    window.addItem(.separator())
+    window.addItem(
+      withTitle: L("Bring All to Front"), action: #selector(NSApplication.arrangeInFront(_:)),
+      keyEquivalent: "")
+
+    let helpMenu = submenu(L("Help"))
+    helpMenu.addItem(withTitle: L("QuietAX Help"), action: help, keyEquivalent: "?").target =
+      app.delegate
+
+    app.mainMenu = main
+    app.servicesMenu = services
+    app.windowsMenu = window
+    app.helpMenu = helpMenu
+  }
+}

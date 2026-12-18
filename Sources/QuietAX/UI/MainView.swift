@@ -68,11 +68,10 @@ struct Panel: View {
         .foregroundStyle(.secondary)
         .fixedSize(horizontal: false, vertical: true)
       HStack(spacing: 8) {
-        Button("Quit") { NSApp.terminate(nil) }.keyboardShortcut("q")
+        Button("Quit") { NSApp.terminate(nil) }
         Spacer()
         Button("Show in Finder") { revealApp() }
           .buttonStyle(.borderedProminent)
-          .keyboardShortcut(.defaultAction)
       }
       .padding(.top, 4)
     }
@@ -95,7 +94,7 @@ struct Panel: View {
         .buttonStyle(.link)
         .font(.callout)
       HStack(spacing: 8) {
-        Button("Quit") { NSApp.terminate(nil) }.keyboardShortcut("q")
+        Button("Quit") { NSApp.terminate(nil) }
         Spacer()
         if model.busy { ProgressView().controlSize(.small) }
         Button("Choose Folder…") {
@@ -105,7 +104,6 @@ struct Panel: View {
         }
         .disabled(model.busy || copying)
         .buttonStyle(.borderedProminent)
-        .keyboardShortcut(.defaultAction)
       }
       .padding(.top, 4)
     }
@@ -165,12 +163,11 @@ struct Panel: View {
       .frame(maxWidth: .infinity, alignment: .leading)
 
       HStack(spacing: 8) {
-        Button("Quit") { NSApp.terminate(nil) }.keyboardShortcut("q")
+        Button("Quit") { NSApp.terminate(nil) }
         Spacer()
         if model.busy { ProgressView().controlSize(.small) }
         primaryAction
           .buttonStyle(.borderedProminent)
-          .keyboardShortcut(.defaultAction)
           .disabled(model.busy)
       }
     }

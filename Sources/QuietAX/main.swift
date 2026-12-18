@@ -7,11 +7,13 @@ if CommandLine.arguments.contains("--check") {
   print(r.detail)
   exit(r.ready ? 0 : 1)
 }
-let app = NSApplication.shared
-let model = PanelModel(
-  engine: engine, preferences: store.preferences, loginItem: LaunchAgentLoginItem(),
-  defaults: .standard)
-let controller = Controller(model: model)
-app.delegate = controller
-app.setActivationPolicy(.accessory)
-app.run()
+MainActor.assumeIsolated {
+  let app = NSApplication.shared
+  let model = PanelModel(
+    engine: engine, preferences: store.preferences, loginItem: LaunchAgentLoginItem(),
+    defaults: .standard)
+  let controller = Controller(model: model)
+  app.delegate = controller
+  app.setActivationPolicy(.accessory)
+  app.run()
+}

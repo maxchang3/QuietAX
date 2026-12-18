@@ -2,7 +2,8 @@ import AppKit
 import Sparkle
 import SwiftUI
 
-final class Controller: NSObject, NSApplicationDelegate, NSWindowDelegate {
+@MainActor
+final class Controller: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMenuItemValidation {
   let model: PanelModel
   var window: NSWindow!
   private var updates: SPUStandardUpdaterController?
@@ -13,7 +14,6 @@ final class Controller: NSObject, NSApplicationDelegate, NSWindowDelegate {
   }
 
   func applicationDidFinishLaunching(_ note: Notification) {
-    setupMenu()
     let launchedAtLogin = LaunchSource.launchedAtLogin
     #if !DEBUG
       if !model.installNeedsMove {
@@ -25,7 +25,9 @@ final class Controller: NSObject, NSApplicationDelegate, NSWindowDelegate {
     host.sizingOptions = [.preferredContentSize, .minSize, .maxSize, .intrinsicContentSize]
     window = NSWindow(contentViewController: host)
     window.title = "QuietAX"
-    window.styleMask = [.titled, .closable]
+    window.styleMask = [.titled, .closable, .miniaturizable]
+    window.collectionBehavior = [.fullScreenNone, .fullScreenDisallowsTiling]
+    window.tabbingMode = .disallowed
     window.isMovableByWindowBackground = true
     window.isReleasedWhenClosed = false
     window.delegate = self
@@ -35,17 +37,28 @@ final class Controller: NSObject, NSApplicationDelegate, NSWindowDelegate {
     model.start(.check)
   }
 
-  private func setupMenu() {
-    let main = NSMenu()
-    let appItem = NSMenuItem()
-    let appMenu = NSMenu()
-    appMenu.addItem(
-      withTitle: "Close", action: #selector(NSWindow.performClose(_:)), keyEquivalent: "w")
-    appMenu.addItem(
-      withTitle: "Quit", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
-    appItem.submenu = appMenu
-    main.addItem(appItem)
-    NSApp.mainMenu = main
+  @objc private func recheck(_ sender: Any?) {
+    guard !model.installNeedsMove else { return }
+    model.start(.check)
+  }
+
+  func validateMenuItem(_ menuItem: NSMenuItem) -> Bool {
+    if menuItem.action == #selector(recheck(_:)) {
+      return !model.installNeedsMove && !model.busy
+    }
+    return true
+  }
+
+  @objc private func openHelp(_ sender: Any?) {
+    let page: String
+    switch Bundle.main.preferredLocalizations.first {
+    case "ja": page = "README.ja.md"
+    case "zh-Hans", "zh-Hant": page = "README.zh-CN.md"
+    default: page = "README.md"
+    }
+    if let url = URL(string: "https://github.com/maxchang3/QuietAX/blob/main/\(page)") {
+      NSWorkspace.shared.open(url)
+    }
   }
 
   func applicationDidBecomeActive(_ notification: Notification) {
@@ -53,7 +66,14 @@ final class Controller: NSObject, NSApplicationDelegate, NSWindowDelegate {
   }
 
   func show() {
+    if NSApp.activationPolicy() != .regular {
+      NSApp.setActivationPolicy(.regular)
+    }
+    if NSApp.mainMenu == nil {
+      MainMenu.install(in: NSApp, recheck: #selector(recheck(_:)), help: #selector(openHelp(_:)))
+    }
     NSApp.unhide(nil)
+    if window.isMiniaturized { window.deminiaturize(nil) }
     window.makeKeyAndOrderFront(nil)
     NSApp.activate(ignoringOtherApps: true)
   }
@@ -61,12 +81,19 @@ final class Controller: NSObject, NSApplicationDelegate, NSWindowDelegate {
   func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool
   {
     show()
-    return true
+    return false
   }
 
   func windowShouldClose(_ sender: NSWindow) -> Bool {
-    if model.monitoring { NSApp.hide(nil) } else { NSApp.terminate(nil) }
+    if model.monitoring { return true }
+    NSApp.terminate(nil)
     return false
+  }
+
+  func windowWillClose(_ notification: Notification) {
+    if NSApp.activationPolicy() != .accessory {
+      NSApp.setActivationPolicy(.accessory)
+    }
   }
 
   func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
