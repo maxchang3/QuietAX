@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.2.0](https://github.com/maxchang3/QuietAX/compare/v0.1.1...v0.2.0) (2026-12-18)
+
+
+### Features
+
+* deliver signed QuietAX updates with Sparkle ([70dac17](https://github.com/maxchang3/QuietAX/commit/70dac171f93b0f85ebed259330977844a111b280))
+* **ui:** show native menu bar while open and keep fixed window size ([6a54b93](https://github.com/maxchang3/QuietAX/commit/6a54b93fdc64e3cb96db6ba3168ee8a88ea0b4ba))
+
+
+### Bug Fixes
+
+* detect menu bar agent launches from workspace insertions ([83bf5ce](https://github.com/maxchang3/QuietAX/commit/83bf5ce5fc58fdac21f5030a9da321eb7361cd39))
+
 ## [0.1.1](https://github.com/maxchang3/QuietAX/compare/v0.1.0...v0.1.1) (2026-12-16)
 
 

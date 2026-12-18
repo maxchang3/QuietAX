@@ -15,7 +15,7 @@ settings:
     CURRENT_PROJECT_VERSION: "1"
     DEVELOPMENT_TEAM: ""
     ENABLE_HARDENED_RUNTIME: NO
-    MARKETING_VERSION: "0.1.1" # x-release-please-version
+    MARKETING_VERSION: "0.2.0" # x-release-please-version
     MACOSX_DEPLOYMENT_TARGET: "27.0"
     SWIFT_VERSION: "5.0"
 targets:
