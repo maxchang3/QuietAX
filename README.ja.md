@@ -63,7 +63,7 @@ defaults write com.apple.liveactivitiesd AppAuthorizationRecords -dict-add com.a
 
 **システムエージェントの設定**
 
-`com.apple.accessibility.AXVisualSupportAgent` の `currentHost` ドメインで `NSStatusItem VisibleCC Item-0` を `false` に設定し、アイコンを隠します。元に戻すときは、この設定を削除します。
+QuietAX は `CurrentHost` の `NSStatusItem VisibleCC Item-0` を `false` に設定します。アイコンを作り直すとき、システムは `AnyHost` の同じキーに `true` を書き込みます。QuietAX はアイコンを隠すときにこの値を `false` に戻します。キーがなければ作成しません。自動非表示をオフにすると、`CurrentHost` の設定と `AnyHost` の `false` を削除します。
 
 **コントロールセンターの設定**
 
@@ -74,20 +74,13 @@ QuietAX は `~/Library/Group Containers/group.com.apple.controlcenter/Library/Pr
 
 ### 2. 再表示されたアイコンを自動で隠す仕組み
 
-**画面のロックを解除した場合**
+**画面ロックとスリープ解除**
 
-画面のロック（`com.apple.screenIsLocked`）またはスリープの通知を受け取ると、QuietAX はあらかじめ `isAllowed` を `true` に設定します。
+画面をロックすると、QuietAX はあらかじめ `isAllowed` を `true` にします。ロック解除後は最大 1.5 秒間、`AnyHost` が `true` になりロック画面が閉じるのを待ってから、`isAllowed` を `false` にします。Mac やディスプレイがスリープから復帰したときや、セッションが再びアクティブになったときも確認します。画面がロックされていれば解除を待ちます。
 
-ロック解除の通知（`com.apple.screenIsUnlocked`）を受け取ると、最大 1.5 秒間、ロック画面が閉じて `AXVisualSupportAgent` がステータス項目の情報を作り直すのを待ちます。この間は定期的に状態を確認するだけで、設定は変更しません。両方の条件がそろったら、`false` を一度だけ書き込んでアイコンを隠します。事前に `true` に設定できなかった場合は、この時点で `true` にしてから `false` に切り替えます。
+**通常の使用中**
 
-**ロック解除以外の場合**
-
-QuietAX は Darwin 通知と `FSEvents` を使って、システムの状態や `~/Library/Preferences/com.apple.accessibility.AXVisualSupportAgent.plist` の変更を監視します。これにより、次のような場合にもアイコンを自動で隠せます。
-
-- 保護対象のアプリを閉じてから約 60 秒後にライブアクティビティが終了し、メニューバーのアイコンに切り替わったとき
-- 「システム設定」でライブアクティビティのオンとオフを切り替えたとき
-- Mac の起動後、しばらくしてからアイコンが表示されたとき
-- `MenuBarAgent` または `AXVisualSupportAgent` が起動したとき
+Darwin 通知、システムエージェントの設定ファイルに対する FSEvents、`MenuBarAgent` または `AXVisualSupportAgent` の起動をきっかけに状態を確認します。システムが再び `true` を書き込むたびに、前回の処理からの経過時間にかかわらずアイコンを隠せます。この設定値だけでは画面上の表示結果は確認できません。
 
 > **既知の制限**　設定の変更が反映されるのは、macOS がアイコンを作り直したあとです。描画前にアイコンを隠すことはできないため、タイミングによっては**一瞬だけ表示される**ことがあります。
 

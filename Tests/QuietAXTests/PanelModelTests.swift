@@ -25,19 +25,19 @@ final class PanelModelTests {
     try? FileManager.default.removeItem(at: directory)
   }
 
-  private func makeModel(launchedAtLogin: Bool = false, loginItem: LaunchAgentLoginItem? = nil)
+  private func makeModel(loginItem: LaunchAgentLoginItem? = nil)
     -> PanelModel
   {
     PanelModel(
       engine: Engine(store, cycleSettle: 0),
       preferences: ControlCenterPreferences(directory: directory, defaults: defaults),
       loginItem: loginItem ?? login,
-      unlockProbe: source, statusItemObserver: source, defaults: defaults,
-      installNeedsMove: false, launchedAtLogin: launchedAtLogin)
+      lockWindowVisible: { false }, statusItemObserver: source, defaults: defaults,
+      installNeedsMove: false)
   }
 
-  private func open(launchedAtLogin: Bool = false) async throws -> PanelModel {
-    let model = makeModel(launchedAtLogin: launchedAtLogin)
+  private func open() async throws -> PanelModel {
+    let model = makeModel()
     model.start(.check)
     try await waitUntil { !model.busy }
     try #require(model.report.ready)
@@ -58,6 +58,7 @@ final class PanelModelTests {
     #expect(text.contains("Settings result: succeeded"))
     #expect(text.contains("Control Center isAllowed: false"))
     #expect(text.contains("Current host visibility: false"))
+    #expect(text.contains("Any host visibility: false"))
     #expect(text.contains("Icon visibility: \(visibility.rawValue)"))
     #expect(!text.contains("sensitive-data") && !text.contains("org.test.other"))
     #expect(store.allowedWrites == [true, false] && store.hostWrites.isEmpty)
@@ -92,8 +93,9 @@ final class PanelModelTests {
     #expect(model.report.ready && model.monitoring && !model.showsAccessGuide)
 
     model.restartMenuBar {}
+    store.autosave = true
     source.emit(.preferencesChanged)
-    try await waitUntil { !model.busy }
+    try await waitUntil { !model.busy && self.store.allowedWrites.count == 2 }
     #expect(model.menuBarRestartError == nil)
     #expect(store.allowedWrites == [true, false])
   }
@@ -168,12 +170,12 @@ final class PanelModelTests {
     #expect(store.allowedWrites == [true, false])
   }
 
-  @Test(arguments: [true, false])
-  func loginRehidesOnlyAnExistingItemOnInitialCheck(present: Bool) async throws {
-    source.present = present
-    let model = try await open(launchedAtLogin: true)
+  @Test(arguments: [nil, false, true] as [Bool?])
+  func startupConsumesOnlyAnAssertedAutosave(autosave: Bool?) async throws {
+    store.autosave = autosave
+    let model = try await open()
     #expect(model.monitoring)
-    let expected: [Bool?] = present ? [true, false] : []
+    let expected: [Bool?] = autosave == true ? [true, false] : []
     #expect(store.allowedWrites == expected)
     model.start(.check)
     try await waitUntil { !model.busy }
@@ -182,14 +184,13 @@ final class PanelModelTests {
 
   @Test func recreationAndPreferenceBurstProduceOneFallingEdge() async throws {
     let model = try await open()
-    source.present = false
+    store.autosave = nil
     source.emit(.preferencesChanged)
     try await waitUntil { !self.store.allowedWrites.isEmpty }
     #expect(store.allowedWrites == [true])
-    source.present = true
+    store.autosave = true
     for _ in 0..<5 { source.emit(.preferencesChanged) }
-    try #require(model.busy)
-    try await waitUntil { !model.busy }
+    try await waitUntil { !model.busy && self.store.allowedWrites.count == 2 }
     #expect(model.report.ready && model.monitoring)
     #expect(store.allowedWrites == [true, false])
   }

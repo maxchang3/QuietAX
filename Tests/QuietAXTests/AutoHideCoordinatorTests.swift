@@ -6,94 +6,137 @@ import Testing
 final class AutoHideCoordinatorTests {
   private let source = StatusItemSource()
   private let event = Notification(name: .init("test"))
-  private var now = Date()
+  private var now: TimeInterval = 0
+  private var autosave: Bool? = false
+  private var unreadable = false
+  private var locked = false
   private var busy = false
+  private var attempts = 0
+  private var reads = 0
+  private var windowScans = 0
   private var hides: [HideReason] = []
   private var prearms = 0
 
   private lazy var coordinator = AutoHideCoordinator(
-    probe: source, observer: source, timeout: 1.5, now: { [unowned self] in self.now },
+    readAutosave: { [unowned self] in
+      self.reads += 1
+      if self.unreadable { throw Problem("read failed") }
+      return self.autosave
+    },
+    lockWindowVisible: { [unowned self] in
+      self.windowScans += 1
+      return self.locked
+    },
+    observer: source, now: { [unowned self] in self.now },
     prearm: { [unowned self] _ in self.prearms += 1 })
 
   private func start() {
     coordinator.start { [unowned self] reason in
+      self.attempts += 1
       guard !self.busy else { return false }
       self.hides.append(reason)
+      self.autosave = false
       return true
     }
   }
 
   @Test func unpairedUnlockDoesNotHide() {
     start()
-    defer { coordinator.stop() }
+    autosave = true
     coordinator.unlock(event)
-    now.addTimeInterval(0.4)
-    source.emit(.hiddenClientsChanged)
-    #expect(hides.isEmpty && prearms == 0)
+    #expect(reads == 1 && prearms == 0)
   }
 
-  @Test func liveActivityChangeCannotReplaceUnlockFallback() async throws {
+  @Test func recreationDuringObserverRegistrationIsDetected() async throws {
+    autosave = true
+    start()
+    try await waitUntil { !self.hides.isEmpty }
+    #expect(hides == [.preferencesChanged])
+  }
+
+  @Test func firstFalseAfterRemovalGetsRecheckedWithoutASecondFileEvent() async throws {
+    autosave = nil
+    start()
+    autosave = false
+    source.emit(.preferencesChanged)
+    #expect(windowScans == 0)
+    autosave = true
+    try await waitUntil { !self.hides.isEmpty }
+    #expect(hides == [.preferencesChanged])
+  }
+
+  @Test func wakeWithoutUnlockResumesMonitoringAndCoalescesDuplicateWakes() async throws {
+    start()
+    coordinator.sleep(event)
+    coordinator.sleep(event)
+    autosave = true
+    source.emit(.preferencesChanged)
+    #expect(reads == 1)
+    coordinator.wake(event)
+    coordinator.wake(event)
+    try await waitUntil { !self.hides.isEmpty }
+    #expect(hides == [.wake] && prearms == 0)
+    autosave = true
+    source.emit(.preferencesChanged)
+    try await waitUntil { self.hides.count == 2 }
+    #expect(hides.last == .preferencesChanged)
+  }
+
+  @Test func sleepAndWakeCannotConsumeALockedSession() async throws {
     start()
     coordinator.lock(event)
+    coordinator.lock(event)
+    coordinator.sleep(event)
+    coordinator.wake(event)
+    autosave = true
+    source.emit(.agentLaunched)
+    #expect(reads == 1 && prearms == 1)
     coordinator.unlock(event)
-    now.addTimeInterval(0.2)
-    source.emit(.hiddenClientsChanged)
-    #expect(hides.isEmpty && prearms == 1)
-
-    // No further notifications. The polling timer must still own the original deadline.
-    now.addTimeInterval(0.1)
     try await waitUntil { !self.hides.isEmpty }
     #expect(hides == [.unlock])
   }
 
-  @Test func agentLaunchReappliesOnceEvenWhenThePreviousHideWasRecent() {
+  @Test func unlockWaitsForTrueAndLockWindowDismissal() async throws {
     start()
-    coordinator.didApplyHide()
-    source.emit(.hiddenClientsChanged)
-    source.emit(.agentLaunched)
-    now.addTimeInterval(0.6)
-    source.emit(.agentLaunched)
-    #expect(hides.isEmpty)
-    now.addTimeInterval(0.5)
-    source.emit(.preferencesChanged)
-    #expect(hides == [.agentLaunch])
-  }
-
-  @Test func agentLaunchWithNoItemDoesNotChangeSettingsOrPreemptUnlock() {
-    start()
-    source.present = false
-    source.emit(.agentLaunched)
-    now.addTimeInterval(2)
-    source.emit(.preferencesChanged)
-    #expect(hides.isEmpty && prearms == 0)
-
     coordinator.lock(event)
-    source.emit(.agentLaunched)
+    autosave = nil
     coordinator.unlock(event)
-    source.present = true
-    now.addTimeInterval(0.3)
+    now = 0.27
+    autosave = false
+    source.emit(.preferencesChanged)
+    now = 0.28
+    source.emit(.hiddenClientsChanged)
+    #expect(windowScans == 0)
+    locked = true
+    autosave = true
     source.emit(.agentLaunched)
+    #expect(hides.isEmpty && prearms == 1 && windowScans == 1)
+    locked = false
+    try await waitUntil { !self.hides.isEmpty }
     #expect(hides == [.unlock])
   }
 
-  @Test func liveActivityChangeCannotReplaceScheduledEventTapHide() async throws {
-    source.present = false
+  @Test(arguments: [nil, false] as [Bool?])
+  func agentLaunchWithoutAnAssertedSignalDoesNotReapply(value: Bool?) async throws {
+    autosave = value
     start()
-    source.present = true
-    source.emit(.eventTapAdded)
-    source.emit(.hiddenClientsChanged)
-    #expect(hides.isEmpty)
-    try await waitUntil { !self.hides.isEmpty }
-    #expect(hides == [.eventTap])
+    source.emit(.agentLaunched)
+    now = 1.1
+    source.emit(.agentLaunched)
+    now = 1.6
+    source.emit(.preferencesChanged)
+    try await Task.sleep(for: .milliseconds(50))
+    #expect(windowScans == 0 && prearms == 0 && hides.isEmpty)
   }
 
-  @Test func sleepArmsUnlockAndBusyWorkerResumesItOnce() {
+  @Test func sleepArmsUnlockAndBusyWorkerResumesItOnce() async throws {
     start()
     coordinator.sleep(event)
     coordinator.unlock(event)
     busy = true
-    now.addTimeInterval(0.3)
+    autosave = true
     source.emit(.preferencesChanged)
+    try await waitUntil { self.attempts == 1 }
     source.emit(.hiddenClientsChanged)
     busy = false
     coordinator.resumeQueuedHide()
@@ -101,120 +144,118 @@ final class AutoHideCoordinatorTests {
     #expect(hides == [.unlock])
   }
 
-  @Test func relockDropsQueuedHideAndIgnoresHintsWhileLocked() {
+  @Test(arguments: [true, false])
+  func queuedHideIsDroppedOnRelockOrSignalLoss(relock: Bool) async throws {
     start()
     busy = true
+    autosave = true
     source.emit(.preferencesChanged)
-    coordinator.lock(event)
-    source.emit(.preferencesChanged)
+    try await waitUntil { self.attempts == 1 }
+    if relock { coordinator.lock(event) } else { autosave = false }
     busy = false
     coordinator.resumeQueuedHide()
-    #expect(hides.isEmpty && prearms == 1)
+    #expect(hides.isEmpty && attempts == 1)
   }
 
-  enum Interruption { case stop, relock, sleep, manual }
+  enum Interruption { case stop, relock, sleep, manual, signalLoss }
 
-  @Test(arguments: [Interruption.stop, .relock, .sleep, .manual])
-  func interruptedUnlockDoesNotHideLater(_ interruption: Interruption) {
+  @Test(arguments: [Interruption.stop, .relock, .sleep, .manual, .signalLoss])
+  func interruptedSettlementDoesNotHideLater(_ interruption: Interruption) async throws {
     start()
-    defer { coordinator.stop() }
     coordinator.lock(event)
+    autosave = true
     coordinator.unlock(event)
     switch interruption {
     case .stop: coordinator.stop()
     case .relock: coordinator.lock(event)
     case .sleep: coordinator.sleep(event)
     case .manual: coordinator.willApply(.hide(.manual))
+    case .signalLoss: autosave = false
     }
-    now.addTimeInterval(0.4)
-    source.emit(.hiddenClientsChanged)
+    try await Task.sleep(for: .milliseconds(75))
     #expect(hides.isEmpty)
   }
 
-  // Freeze the clock on either side of the unlock fallback. An early recreation
-  // must trigger the hide even if the fallback deadline is never reached.
-  @Test(arguments: [0.1, 0.4])
-  func unlockWaitsForBothLockWindowDismissalAndItemRecreation(elapsed: TimeInterval) async throws {
+  @Test func repeatedHintsDoNotExtendWatchIndefinitely() async throws {
+    start()
+    source.emit(.eventTapAdded)
+    now = 1
+    source.emit(.eventTapAdded)
+    now = 1.6
+    source.emit(.hiddenClientsChanged)
+    #expect(prearms == 0 && windowScans == 0)
+    autosave = true
+    source.emit(.preferencesChanged)
+    try await waitUntil { !self.hides.isEmpty }
+    #expect(hides == [.preferencesChanged])
+  }
+
+  @Test func missingItemAtUnlockTimesOutWithoutHiding() async throws {
     start()
     coordinator.lock(event)
+    autosave = nil
     coordinator.unlock(event)
-    source.locked = true
-    now.addTimeInterval(elapsed)
-    source.emit(.preferencesChanged)
-    source.locked = false
-    source.present = false
-    source.emit(.preferencesChanged)
+    now = 2
+    source.emit(.hiddenClientsChanged)
     #expect(hides.isEmpty && prearms == 1)
-    source.present = true
-    try await waitUntil { !self.hides.isEmpty }
-    #expect(hides == [.unlock])
-  }
-
-  @Test func repeatedHintsDoNotExtendWatchIndefinitely() {
-    start()
-    source.present = false
-    source.emit(.eventTapAdded)
-    now.addTimeInterval(1)
-    source.emit(.eventTapAdded)
-    now.addTimeInterval(0.6)
-    source.emit(.hiddenClientsChanged)
-    #expect(prearms == 1 && hides.isEmpty)
-    // After expiry the new event owns the hide.
-    source.present = true
+    autosave = true
     source.emit(.preferencesChanged)
+    try await waitUntil { !self.hides.isEmpty }
     #expect(hides == [.preferencesChanged])
   }
 
-  @Test func missingItemAtUnlockTimesOutWithoutHiding() {
-    source.present = false
-    start()
-    coordinator.lock(event)
-    coordinator.unlock(event)
-    now.addTimeInterval(2)
-    source.emit(.hiddenClientsChanged)
-    #expect(hides.isEmpty)
-    source.present = true
-    source.emit(.preferencesChanged)
-    #expect(hides == [.preferencesChanged])
-  }
-
-  @Test func watchRemembersBriefDisappearanceBetweenPolls() async throws {
-    start()
-    source.emit(.hiddenClientsChanged)
-    now.addTimeInterval(0.4)
-    source.emit(.hiddenClientsChanged)
-    #expect(hides.isEmpty && prearms == 0)
-    source.present = false
-    source.emit(.preferencesChanged)
-    source.present = true
-    source.emit(.eventTapAdded)
-    try await waitUntil { !self.hides.isEmpty }
-    #expect(prearms == 1 && hides == [.liveActivity])
-  }
-
-  @Test(arguments: [StatusItemEvent.eventTapAdded, .hiddenClientsChanged])
+  @Test(arguments: [StatusItemEvent.eventTapAdded, .hiddenClientsChanged, .agentLaunched])
   func hintWaitsForRecreation(_ hint: StatusItemEvent) async throws {
     start()
     source.emit(hint)
-    source.present = false
-    source.emit(hint)
+    autosave = nil
+    source.emit(.preferencesChanged)
+    source.emit(.preferencesChanged)
     #expect(prearms == 1 && hides.isEmpty)
-    source.present = true
+    autosave = true
     try await waitUntil { !self.hides.isEmpty }
-    #expect(hides == [hint == .eventTapAdded ? .eventTap : .liveActivity])
+    let expected: HideReason =
+      switch hint {
+      case .eventTapAdded: .eventTap
+      case .hiddenClientsChanged: .liveActivity
+      default: .agentLaunch
+      }
+    #expect(hides == [expected])
   }
 
-  @Test func preferenceEchoSuppressionStartsBeforeWriteAndExpiresAfterCompletion() {
+  @Test func coalescedRecreationIsNotSuppressedByAnEarlierHide() async throws {
     start()
     coordinator.willApply(.hide(.manual))
+    autosave = true
     source.emit(.preferencesChanged)
-    now.addTimeInterval(2)
+    #expect(windowScans == 0)
+    autosave = false
     coordinator.didApplyHide()
-    now.addTimeInterval(9)
     source.emit(.preferencesChanged)
-    #expect(hides.isEmpty)
-    now.addTimeInterval(2)
-    source.emit(.preferencesChanged)
+    #expect(windowScans == 0)
+    autosave = true
+    for _ in 0..<5 { source.emit(.preferencesChanged) }
+    try await waitUntil { !self.hides.isEmpty }
     #expect(hides == [.preferencesChanged])
+    now = 60
+    source.emit(.preferencesChanged)
+    #expect(windowScans == 2)
+  }
+
+  @Test func newSignalDuringWriteIsRecheckedAfterCompletion() async throws {
+    start()
+    coordinator.willApply(.hide(.manual))
+    autosave = true
+    source.emit(.preferencesChanged)
+    coordinator.didApplyHide()
+    try await waitUntil { !self.hides.isEmpty }
+    #expect(hides == [.preferencesChanged])
+  }
+
+  @Test func failedReadDoesNotPrearmOrHide() {
+    start()
+    unreadable = true
+    source.emit(.preferencesChanged)
+    #expect(hides.isEmpty && prearms == 0 && windowScans == 0)
   }
 }

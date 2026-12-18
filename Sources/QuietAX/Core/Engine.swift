@@ -81,18 +81,31 @@ struct Table {
   }
 }
 
+enum VisibilityHost {
+  case current, any
+
+  var domain: CFString {
+    self == .current ? kCFPreferencesCurrentHost : kCFPreferencesAnyHost
+  }
+}
+
 protocol Store: AnyObject {
   func read() throws -> Table
   func write(_ new: Table) throws
-  func host() throws -> Bool?
-  func setHost(_ value: Bool?) throws
+  func visibility(_ host: VisibilityHost) throws -> Bool?
+  func setVisibility(_ value: Bool?, for host: VisibilityHost) throws
 }
 
 final class DefaultsStore: Store {
   let preferences: ControlCenterPreferences
+  private let agentDomain: CFString
   private var domainCF: CFString { preferences.domain as CFString }
 
-  init(preferences: ControlCenterPreferences = ControlCenterPreferences()) {
+  init(
+    preferences: ControlCenterPreferences = ControlCenterPreferences(),
+    agentDomain: String = agentID
+  ) {
+    self.agentDomain = agentDomain as CFString
     self.preferences = preferences
   }
 
@@ -141,35 +154,42 @@ final class DefaultsStore: Store {
     }
   }
 
-  func host() throws -> Bool? {
+  func visibility(_ host: VisibilityHost) throws -> Bool? {
+    guard CFPreferencesSynchronize(agentDomain, kCFPreferencesCurrentUser, host.domain) else {
+      throw Problem(L("Could not read the icon visibility setting."))
+    }
     guard
-      let v = CFPreferencesCopyValue(
-        hostKey as CFString, agentID as CFString, kCFPreferencesCurrentUser,
-        kCFPreferencesCurrentHost)
+      let value = CFPreferencesCopyValue(
+        hostKey as CFString, agentDomain, kCFPreferencesCurrentUser, host.domain)
     else { return nil }
-    guard let b = boolean(v) else {
+    guard let flag = boolean(value) else {
       throw Problem(L("The host visibility preference has an unexpected format."))
     }
-    return b
+    return flag
   }
 
-  func setHost(_ value: Bool?) throws {
+  func setVisibility(_ value: Bool?, for host: VisibilityHost) throws {
     CFPreferencesSetValue(
-      hostKey as CFString, value.map { NSNumber(value: $0) }, agentID as CFString,
-      kCFPreferencesCurrentUser, kCFPreferencesCurrentHost)
-    guard
-      CFPreferencesSynchronize(
-        agentID as CFString, kCFPreferencesCurrentUser, kCFPreferencesCurrentHost),
-      try host() == value
-    else { throw Problem(L("The host preference write could not be verified.")) }
+      hostKey as CFString, value.map { NSNumber(value: $0) }, agentDomain,
+      kCFPreferencesCurrentUser, host.domain)
+    guard try visibility(host) == value else {
+      throw Problem(L("The host preference write could not be verified."))
+    }
   }
 }
 
 let autoHideLog = Logger(subsystem: "me.maxchang.quietax", category: "autoHide")
 
 enum HideReason: String {
-  case manual, toggle, login, accessGranted, configuration
-  case unlock, preferencesChanged, eventTap, liveActivity, agentLaunch
+  case manual, toggle, accessGranted, configuration
+  case unlock, wake, preferencesChanged, eventTap, liveActivity, agentLaunch
+
+  var requiresRecreation: Bool {
+    switch self {
+    case .manual, .toggle, .accessGranted, .configuration: return false
+    case .unlock, .wake, .preferencesChanged, .eventTap, .liveActivity, .agentLaunch: return true
+    }
+  }
 }
 
 enum Operation: Equatable {
@@ -197,14 +217,16 @@ final class Engine {
 
   private func execute(_ op: Operation) throws -> Report {
     let t = try store.read()
-    let h = try store.host()
+    let current = try store.visibility(.current)
+    let autosave = try store.visibility(.any)
     switch op {
     case .check:
-      return Report(ready: true, needsHide: t.allowed != false || h != false, detail: L("Ready."))
+      return Report(
+        ready: true, needsHide: t.allowed != false || current != false || autosave == true,
+        detail: L("Ready."))
     case .show:
-      if h != nil {
-        try store.setHost(nil)
-      }
+      if current != nil { try store.setVisibility(nil, for: .current) }
+      if autosave == false { try store.setVisibility(nil, for: .any) }
       if t.allowed != true {
         try store.write(try t.withValue(true))
       }
@@ -213,14 +235,19 @@ final class Engine {
       }
       return Report(ready: true, detail: L("Shown."))
     case .hide(let reason):
+      // The item may have gone away while this operation waited for the worker.
+      if reason.requiresRecreation && autosave != true {
+        return Report(ready: true, detail: L("Ready."))
+      }
       let allowed = t.allowed.map(String.init) ?? "missing"
       autoHideLog.notice(
         "hide started reason=\(reason.rawValue, privacy: .public) allowed=\(allowed, privacy: .public)"
       )
     }
-    if h != false {
-      try store.setHost(false)
-    }
+    if current != false { try store.setVisibility(false, for: .current) }
+    // Consume the recreation signal before the allowlist transition. AppKit removes
+    // the key when there is no status item. Never manufacture a missing entry.
+    if autosave == true { try store.setVisibility(false, for: .any) }
     if t.allowed != true {
       try store.write(try t.withValue(true))
       do {

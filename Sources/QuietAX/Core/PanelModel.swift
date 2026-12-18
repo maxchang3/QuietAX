@@ -23,38 +23,33 @@ final class PanelModel: ObservableObject {
   let preferences: ControlCenterPreferences
   private let loginItem: LoginItemControlling
   private let defaults: UserDefaults
-  private let launchedAtLogin: Bool
   private let worker = DispatchQueue(label: "me.maxchang.quietax.worker", qos: .userInitiated)
   private var lastOperation = "none"
   private var quitting = false
-  private var didInitialLoginCheck = false
 
   init(
     engine: Engine,
     preferences: ControlCenterPreferences,
     loginItem: LoginItemControlling,
-    unlockProbe: UnlockProbing = SystemUnlockProbe(),
+    lockWindowVisible: @escaping () -> Bool = LockScreen.isVisible,
     statusItemObserver: StatusItemObserving = SystemStatusItemObserver(),
     defaults: UserDefaults = .standard,
-    installNeedsMove: Bool = Installation.requiresMove,
-    launchedAtLogin: Bool = LaunchSource.launchedAtLogin,
-    unlockTimeout: TimeInterval = AutoHideCoordinator.unlockTimeoutSeconds,
-    now: @escaping () -> Date = Date.init
+    installNeedsMove: Bool = Installation.requiresMove
   ) {
     self.engine = engine
     self.preferences = preferences
     self.loginItem = loginItem
     self.coordinator = AutoHideCoordinator(
-      probe: unlockProbe, observer: statusItemObserver, timeout: unlockTimeout, now: now
-    ) { [worker] reason in
-      worker.async {
-        let changed = engine.prearm()
-        autoHideLog.notice("\(reason, privacy: .public) prearm, changed=\(changed)")
-      }
-    }
+      readAutosave: { try engine.store.visibility(.any) }, lockWindowVisible: lockWindowVisible,
+      observer: statusItemObserver,
+      prearm: { [worker] reason in
+        worker.async {
+          let changed = engine.prearm()
+          autoHideLog.notice("\(reason, privacy: .public) prearm, changed=\(changed)")
+        }
+      })
     self.defaults = defaults
     self.installNeedsMove = installNeedsMove
-    self.launchedAtLogin = launchedAtLogin
     if defaults.object(forKey: Self.autoHideKey) == nil {
       self.autoHide = true
     } else {
@@ -162,11 +157,8 @@ final class PanelModel: ObservableObject {
 
   private func hideReasonAfterCheck() -> HideReason? {
     guard report.ready else { return nil }
-    let initial = !didInitialLoginCheck
-    didInitialLoginCheck = true
     if defaults.bool(forKey: Self.pendingHideAfterGrantKey) { return .accessGranted }
     guard autoHide else { return nil }
-    if initial && launchedAtLogin && coordinator.lastStatusItemPresent { return .login }
     return report.needsHide ? .configuration : nil
   }
 

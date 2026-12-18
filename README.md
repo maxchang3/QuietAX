@@ -53,16 +53,15 @@ macOS displays the "System & App Protection Override" menu bar icon via the syst
 
 ### 1. Hiding & Restoring the Menu Bar Icon
 
-- **Agent Preferences:** Under the `currentHost` domain, sets `NSStatusItem VisibleCC Item-0` for `com.apple.accessibility.AXVisualSupportAgent` to `false` to hide the icon, and removes this override when restoring.
+- **Agent preferences** — QuietAX sets `NSStatusItem VisibleCC Item-0` to `false` in `CurrentHost`. When the agent recreates the icon, it writes `true` to the same key in `AnyHost`. QuietAX resets that signal to `false` when hiding and leaves a missing key absent. Turning off auto-hide removes the current host override and the `false` marker in `AnyHost`.
 - **Control Center Configuration**: Reads and writes `trackedApplications` in `~/Library/Group Containers/group.com.apple.controlcenter/Library/Preferences/group.com.apple.controlcenter.plist`.
   - **Hiding:** Whenever `AXVisualSupportAgent` recreates its status item, macOS displays the icon again even if `isAllowed` is already `false`. Therefore, **QuietAX must wait until the icon appears and perform a `true → false` transition on `isAllowed`** for hiding to take effect.
   - **Restoring:** When the hide toggle is turned off, setting `isAllowed` back to `true` immediately brings the icon back.
 
 ### 2. Auto-Hiding After Unlock & Icon Re-Creation
 
-- **Lock & Unlock Coordination:** Pairs listeners for screen lock (`com.apple.screenIsLocked` / system sleep) and unlock (`com.apple.screenIsUnlocked`) notifications. On lock, `isAllowed` is pre-set to `true`; after unlock, QuietAX polls read-only for up to 1.5 seconds until the lock screen is dismissed and `AXVisualSupportAgent` recreates its status item record, then performs a single write of `false` to hide it (falling back to a `true → false` transition if not pre-set).
-- **Non-Lock Triggers:** Combines Darwin notifications and `FSEvents` to monitor changes to `~/Library/Preferences/com.apple.accessibility.AXVisualSupportAgent.plist`, covering cases such as a Live Activity ending (switching back to the menu bar icon ~60 seconds after closing a protected app), toggling Live Activities in System Settings, and delayed icon creation after boot.
-- With auto-hide on, QuietAX checks for the icon again when `MenuBarAgent` or `AXVisualSupportAgent` starts.
+- **Lock and wake** — On lock, QuietAX sets `isAllowed` to `true` in advance. After unlock, it checks for up to 1.5 seconds for `AnyHost` to become `true` and the lock screen to disappear before writing `false` to the allowlist. It also checks when the Mac or display wakes or the session becomes active. A locked session waits for unlock.
+- **While in use** — Darwin notifications, FSEvents for the agent's preferences, and launches of `MenuBarAgent` or `AXVisualSupportAgent` trigger checks. Each new `true` signal can trigger a hide without a cooldown. The preference signals recreation but cannot confirm what is visible on screen.
 
 > **Known Limitation:** Because the write must happen after the icon is recreated rather than intercepting it before rendering, the icon will still **appear briefly before disappearing** under certain conditions.
 

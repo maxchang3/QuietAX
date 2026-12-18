@@ -63,11 +63,12 @@ enum IconVisibility: String {
 extension Engine {
   // Include only known fields. Errors, raw preferences and app identities can contain user data.
   func diagnosticSettings() -> String {
-    let host: String
-    do {
-      host = try store.host().map(String.init) ?? "unset"
-    } catch {
-      host = "unknown"
+    func visibility(_ host: VisibilityHost) -> String {
+      do {
+        return try store.visibility(host).map(String.init) ?? "unset"
+      } catch {
+        return "unknown"
+      }
     }
     let allowed: String
     do {
@@ -76,7 +77,8 @@ extension Engine {
       allowed = "unknown"
     }
     return """
-      Current host visibility: \(host)
+      Current host visibility: \(visibility(.current))
+      Any host visibility: \(visibility(.any))
       Control Center isAllowed: \(allowed)
       """
   }

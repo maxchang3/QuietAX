@@ -3,6 +3,40 @@ import Testing
 
 @Suite("Engine")
 struct EngineTests {
+  @Test(arguments: [nil, false] as [Bool?])
+  func staleAutomaticRequestLeavesBothDomainsAndAllowlistAlone(autosave: Bool?) throws {
+    let store = try MemoryStore(allowed: true)
+    store.autosave = autosave
+    let result = Engine(store).run(.hide(.unlock))
+    #expect(result.ready && !result.failed)
+    #expect(store.allowedWrites.isEmpty && store.hostWrites.isEmpty && store.autosaveWrites.isEmpty)
+  }
+
+  @Test func automaticHideConsumesEachSignalOnceAndPreservesTheNextOne() throws {
+    let store = try MemoryStore(allowed: true)
+    let engine = Engine(store, cycleSettle: 0)
+    store.autosave = true
+    store.afterNextWrite = { store in
+      #expect(store.autosave == false)
+      store.autosave = true
+    }
+    #expect(engine.run(.hide(.unlock)).ready)
+    #expect(store.autosave == true)
+    #expect(engine.run(.hide(.preferencesChanged)).ready)
+    #expect(engine.run(.hide(.eventTap)).ready)
+    #expect(store.allowedWrites == [false, true, false])
+    #expect(store.autosaveWrites == [false, false] && store.hostWrites.isEmpty)
+  }
+
+  @Test func missingAutosaveIsNeverSynthesized() throws {
+    let store = try MemoryStore()
+    store.autosave = nil
+    let engine = Engine(store, cycleSettle: 0)
+    #expect(engine.run(.hide(.manual)).ready)
+    #expect(engine.run(.show).ready)
+    #expect(store.autosaveWrites.isEmpty)
+  }
+
   @Test(
     arguments: [
       (false, false, false), (true, false, true), (false, true, true),
@@ -36,6 +70,7 @@ struct EngineTests {
     }
     #expect(store.allowedWrites == [true])
     #expect(store.hostWrites == [nil])
+    #expect(store.autosaveWrites == [nil])
   }
 
   @Test func prearmOnlyChangesAnExistingOffRecordOnce() throws {

@@ -287,6 +287,28 @@
         }
       }
     },
+    "Could not read the icon visibility setting.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アイコンの表示設定を読み取れませんでした。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法读取图标显示设置。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無法讀取圖示顯示設定。"
+          }
+        }
+      }
+    },
     "Could not restart the menu bar.": {
       "localizations": {
         "ja": {

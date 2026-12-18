@@ -101,6 +101,47 @@ struct SystemServicesTests {
     #expect(values?["control"] as? String == "check")
   }
 
+  @Test func dualHostRoundTripUsesIndependentPreferences() throws {
+    let domain = "me.maxchang.quietax.tests." + UUID().uuidString
+    let base = FileManager.default.temporaryDirectory.appendingPathComponent(domain)
+    try FileManager.default.createDirectory(at: base, withIntermediateDirectories: true)
+    let preferences = ControlCenterPreferences(directory: base)
+    let store = DefaultsStore(preferences: preferences, agentDomain: domain)
+    let engine = Engine(store, cycleSettle: 0)
+    let user = kCFPreferencesCurrentUser
+    let key = "NSStatusItem VisibleCC Item-0" as CFString
+    func write(_ value: AnyObject?, _ host: CFString) {
+      CFPreferencesSetValue(key, value, domain as CFString, user, host)
+      #expect(CFPreferencesSynchronize(domain as CFString, user, host))
+    }
+    defer {
+      write(nil, kCFPreferencesAnyHost)
+      write(nil, kCFPreferencesCurrentHost)
+      try? FileManager.default.removeItem(at: base)
+    }
+    try binary(["trackedApplications": menuTable(allowed: true).data]).write(
+      to: URL(fileURLWithPath: preferences.domain + ".plist"))
+    write(kCFBooleanFalse, kCFPreferencesCurrentHost)
+    write(kCFBooleanTrue, kCFPreferencesAnyHost)
+    #expect(try store.visibility(.current) == false)
+    #expect(try store.visibility(.any) == true)
+    #expect(engine.run(.hide(.unlock)).ready)
+    #expect(try store.read().allowed == false)
+    #expect(try store.visibility(.any) == false)
+    #expect(!engine.run(.check).needsHide)
+    write(kCFBooleanTrue, kCFPreferencesAnyHost)
+    #expect(engine.run(.check).needsHide)
+    #expect(try store.visibility(.current) == false)
+    #expect(engine.run(.hide(.preferencesChanged)).ready)
+    #expect(engine.run(.show).ready)
+    #expect(try store.visibility(.current) == nil)
+    #expect(try store.visibility(.any) == nil)
+    write("invalid" as NSString, kCFPreferencesAnyHost)
+    #expect(engine.run(.hide(.manual)).failed)
+    #expect(try store.read().allowed == true)
+    #expect(try store.visibility(.current) == nil)
+  }
+
   @Test func missingPreferencesAreReportedAsMissing() throws {
     let base = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
     let preferences = ControlCenterPreferences(directory: base)

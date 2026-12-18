@@ -114,23 +114,8 @@ enum MenuBar {
   }
 }
 
-struct UnlockSnapshot: Equatable {
-  let lockWindowVisible: Bool
-  let statusItemAutosavePresent: Bool
-}
-
-protocol UnlockProbing {
-  func probeUnlock() -> UnlockSnapshot
-}
-
-struct SystemUnlockProbe: UnlockProbing {
-  func probeUnlock() -> UnlockSnapshot {
-    UnlockSnapshot(
-      lockWindowVisible: Self.hasLockWindow(),
-      statusItemAutosavePresent: Self.hasStatusItemAutosave())
-  }
-
-  private static func hasLockWindow() -> Bool {
+enum LockScreen {
+  static func isVisible() -> Bool {
     guard
       let list = CGWindowListCopyWindowInfo([.optionOnScreenOnly], kCGNullWindowID)
         as? [[String: Any]]
@@ -144,13 +129,6 @@ struct SystemUnlockProbe: UnlockProbing {
       }
     }
     return false
-  }
-
-  private static func hasStatusItemAutosave() -> Bool {
-    let domain = agentID as CFString
-    CFPreferencesSynchronize(domain, kCFPreferencesCurrentUser, kCFPreferencesAnyHost)
-    return CFPreferencesCopyValue(
-      hostKey as CFString, domain, kCFPreferencesCurrentUser, kCFPreferencesAnyHost) != nil
   }
 }
 

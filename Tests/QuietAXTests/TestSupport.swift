@@ -22,6 +22,8 @@ func menuTable(allowed: Bool?, otherAllowed: Bool = true, extra: [String: Any] =
 final class MemoryStore: Store {
   var table: Table
   var visibility: Bool?
+  var autosave: Bool? = false
+  private(set) var autosaveWrites: [Bool?] = []
   // Prearming runs on the worker without setting PanelModel.busy.
   private let history = Mutex<[Bool?]>([])
   var allowedWrites: [Bool?] { history.withLock { $0 } }
@@ -53,21 +55,23 @@ final class MemoryStore: Store {
     try action?(self)
   }
 
-  func host() throws -> Bool? { visibility }
-  func setHost(_ value: Bool?) throws {
-    visibility = value
-    hostWrites.append(value)
+  func visibility(_ host: VisibilityHost) throws -> Bool? {
+    host == .current ? visibility : autosave
+  }
+  func setVisibility(_ value: Bool?, for host: VisibilityHost) throws {
+    switch host {
+    case .current:
+      visibility = value
+      hostWrites.append(value)
+    case .any:
+      autosave = value
+      autosaveWrites.append(value)
+    }
   }
 }
 
-final class StatusItemSource: UnlockProbing, StatusItemObserving {
-  var present = true
-  var locked = false
+final class StatusItemSource: StatusItemObserving {
   private var handler: ((StatusItemEvent) -> Void)?
-
-  func probeUnlock() -> UnlockSnapshot {
-    UnlockSnapshot(lockWindowVisible: locked, statusItemAutosavePresent: present)
-  }
 
   func start(handler: @escaping (StatusItemEvent) -> Void) { self.handler = handler }
   func stop() { handler = nil }

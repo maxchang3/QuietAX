@@ -54,16 +54,15 @@ macOS 通过系统代理进程 `com.apple.accessibility.AXVisualSupportAgent` �
 
 ### 1. 隐藏与恢复菜单栏图标
 
-- **修改代理偏好**：在 `currentHost` 域下，将 `com.apple.accessibility.AXVisualSupportAgent` 的 `NSStatusItem VisibleCC Item-0` 设为 `false` 以隐藏图标；恢复时移除该覆盖项。
+- **代理偏好**：QuietAX 在 `CurrentHost` 域将 `NSStatusItem VisibleCC Item-0` 设为 `false`。系统重建图标时会把同名的 `AnyHost` 值写回 `true`。QuietAX 在隐藏时将这一信号重置为 `false`，键不存在时不创建它。关闭自动隐藏时移除本机覆盖项和 `AnyHost` 中的 `false` 标记。
 - **修改控制中心配置**：读写 `~/Library/Group Containers/group.com.apple.controlcenter/Library/Preferences/group.com.apple.controlcenter.plist` 中的 `trackedApplications` 字段。
   - **隐藏逻辑**：每当 `AXVisualSupportAgent` 重建状态项时，即便 `isAllowed` 仍为 `false`，系统依然会重新显示该图标。因此**必须等图标出现后，对 `isAllowed` 执行一次 `true → false` 的状态切换**，隐藏才会生效。
   - **恢复逻辑**：关闭隐藏开关时，只需将 `isAllowed` 设回 `true` 即可立即恢复显示。
 
 ### 2. 解锁及图标重建后的自动隐藏
 
-- **锁屏与解锁联动**：配对监听系统的锁屏（`com.apple.screenIsLocked` / 系统休眠）与解锁（`com.apple.screenIsUnlocked`）通知。锁屏时提前将 `isAllowed` 预置为 `true`；解锁后进行最长 1.5 秒的只读检测，待锁屏界面退场且 `AXVisualSupportAgent` 重建状态项记录后，直接单次写入 `false` 完成隐藏（若未提前预置，则自动回退为 `true → false` 切换）。
-- **非锁屏场景监听**：结合 Darwin 通知与 `FSEvents` 监听 `~/Library/Preferences/com.apple.accessibility.AXVisualSupportAgent.plist` 的变化，覆盖实时活动结束（如受保护应用关闭约 60 秒后切回菜单栏图标）、系统设置切换实时活动以及开机后延迟重建等场景。
-- 开启自动隐藏后，QuietAX 会在 `MenuBarAgent` 或 `AXVisualSupportAgent` 启动时重新检查独立图标。
+- **锁屏和唤醒**：锁屏时预先将 `isAllowed` 设为 `true`。解锁后，在最长 1.5 秒的观察期内，等 `AnyHost` 变为 `true` 且锁屏界面退场后，再写入 `false` 隐藏图标。系统或显示器从休眠中唤醒、会话重新激活时也会检查，仍处于锁屏状态时则等待解锁。
+- **日常使用**：Darwin 通知、代理偏好文件的 `FSEvents` 以及 `MenuBarAgent` 或 `AXVisualSupportAgent` 的启动事件会触发检查。只有系统重新写入 `true` 才会再次隐藏，无需固定冷却时间。偏好值只能说明状态项发生了变化，无法确认屏幕上的实际显示结果。
 
 > **已知限制**：由于写入操作必须在图标重建后触发，无法在渲染前拦截，因此图标在特定时机下仍会**短暂出现后再消失**。
 
