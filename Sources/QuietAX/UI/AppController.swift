@@ -21,6 +21,7 @@ final class Controller: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMen
           startingUpdater: true, updaterDelegate: nil, userDriverDelegate: nil)
       }
     #endif
+    model.launch(atLogin: launchedAtLogin)
     let host = NSHostingController(rootView: Panel(model: model, updater: updates?.updater))
     host.sizingOptions = [.preferredContentSize, .minSize, .maxSize, .intrinsicContentSize]
     window = NSWindow(contentViewController: host)
@@ -33,20 +34,34 @@ final class Controller: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMen
     window.delegate = self
     if !window.setFrameUsingName("QuietAXWindow") { window.center() }
     window.setFrameAutosaveName("QuietAXWindow")
+    DistributedNotificationCenter.default().addObserver(
+      self, selector: #selector(screenUnlocked), name: .init("com.apple.screenIsUnlocked"),
+      object: nil, suspensionBehavior: .deliverImmediately)
     if !launchedAtLogin { show() }
-    model.start(.check)
+  }
+
+  @objc private func screenUnlocked(_ note: Notification) {
+    model.screenUnlocked()
   }
 
   @objc private func recheck(_ sender: Any?) {
-    guard !model.installNeedsMove else { return }
+    guard !model.installNeedsMove, !model.showingGuide else { return }
     model.start(.check)
   }
 
   func validateMenuItem(_ menuItem: NSMenuItem) -> Bool {
+    if menuItem.action == #selector(showGuide(_:)) {
+      return !model.installNeedsMove && !model.showingGuide && window.attachedSheet == nil
+    }
     if menuItem.action == #selector(recheck(_:)) {
-      return !model.installNeedsMove && !model.busy
+      return !model.installNeedsMove && !model.showingGuide && !model.busy
     }
     return true
+  }
+
+  @objc private func showGuide(_ sender: Any?) {
+    model.showGuide()
+    show()
   }
 
   @objc private func openHelp(_ sender: Any?) {
@@ -63,6 +78,7 @@ final class Controller: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMen
 
   func applicationDidBecomeActive(_ notification: Notification) {
     model.refreshLoginItem()
+    model.reloadActivityApps()
   }
 
   func show() {
@@ -70,7 +86,9 @@ final class Controller: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMen
       NSApp.setActivationPolicy(.regular)
     }
     if NSApp.mainMenu == nil {
-      MainMenu.install(in: NSApp, recheck: #selector(recheck(_:)), help: #selector(openHelp(_:)))
+      MainMenu.install(
+        in: NSApp, recheck: #selector(recheck(_:)), guide: #selector(showGuide(_:)),
+        help: #selector(openHelp(_:)))
     }
     NSApp.unhide(nil)
     if window.isMiniaturized { window.deminiaturize(nil) }

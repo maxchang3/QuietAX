@@ -11,10 +11,12 @@ final class PanelModelTests {
   private let store: MemoryStore
   private let defaults: UserDefaults
   private let login: LaunchAgentLoginItem
+  private let activities: ActivityFile
 
   init() throws {
     defaults = UserDefaults(suiteName: suite)!
     store = try MemoryStore()
+    activities = try ActivityFile(directory: directory)
     login = LaunchAgentLoginItem(
       label: "me.maxchang.quietax.test",
       executablePath: "/Applications/QuietAX.app/Contents/MacOS/QuietAX", directory: directory)
@@ -32,6 +34,9 @@ final class PanelModelTests {
       engine: Engine(store, cycleSettle: 0),
       preferences: ControlCenterPreferences(directory: directory, defaults: defaults),
       loginItem: loginItem ?? login,
+      liveActivity: LiveActivityPreferences(
+        file: activities.url, defaults: defaults, read: activities.read,
+        setHidden: activities.setHidden),
       lockWindowVisible: { false }, statusItemObserver: source, defaults: defaults,
       installNeedsMove: false)
   }
@@ -42,6 +47,42 @@ final class PanelModelTests {
     try await waitUntil { !model.busy }
     try #require(model.report.ready)
     return model
+  }
+
+  @Test func firstLaunchExplainsIndicatorsBeforeChangingSettings() async throws {
+    store.table = try menuTable(allowed: true)
+    let model = makeModel()
+    model.launch(atLogin: false)
+    #expect(model.showingGuide && !model.busy && !model.monitoring)
+    #expect(store.allowedWrites.isEmpty && !model.liveActivityDisabled)
+    let reopened = makeModel()
+    reopened.launch(atLogin: false)
+    #expect(reopened.showingGuide)
+    reopened.finishGuide()
+    try await waitUntil { !reopened.busy }
+    #expect(!reopened.showingGuide && reopened.monitoring && reopened.report.ready)
+    #expect(store.allowedWrites == [false] && activities.hidden == [])
+    _ = reopened.prepareToQuit()
+
+    let later = makeModel()
+    later.launch(atLogin: false)
+    try await waitUntil { !later.busy }
+    #expect(!later.showingGuide && later.monitoring)
+    later.showGuide()
+    #expect(later.showingGuide && later.monitoring)
+    later.finishGuide()
+    #expect(!later.showingGuide && !later.busy && store.allowedWrites == [false])
+  }
+
+  @Test func loginLaunchRunsMonitoringWithoutMarkingTheGuideAsRead() async throws {
+    let model = makeModel()
+    model.launch(atLogin: true)
+    try await waitUntil { !model.busy }
+    #expect(model.monitoring && model.report.ready)
+    _ = model.prepareToQuit()
+    let manual = makeModel()
+    manual.launch(atLogin: false)
+    #expect(manual.showingGuide && !manual.busy)
   }
 
   @Test(arguments: [IconVisibility.visible, .hidden, .unknown])
@@ -168,6 +209,186 @@ final class PanelModelTests {
     let model = try await open()
     #expect(model.monitoring && store.visibility == false)
     #expect(store.allowedWrites == [true, false])
+  }
+
+  @Test func liveActivitySettingsStayAvailableWithoutControlCenterAccess() async throws {
+    store.blocked = .read
+    try activities.write(clients: ["bundle:one"], hidden: [])
+    let model = makeModel()
+    model.start(.check)
+    try await waitUntil { !model.busy }
+    try #require(model.showsAccessGuide)
+    model.openActivityApps()
+    try await waitUntil { model.activityApps?.first?.isShown == true }
+    model.setActivityShown(false, for: "one") { self.activities.url }
+    try await waitUntil { model.activityApps?.first?.isShown == false }
+    #expect(model.showsAccessGuide && !model.preferences.hasFolderGrant)
+    #expect(activities.hidden == ["one"] && store.allowedWrites.isEmpty)
+    model.closeActivityApps()
+  }
+
+  @Test func appListUsesSourcesAndHiddenAppsWithoutChangingSettings() async throws {
+    let model = try await open()
+    let state = try binary([
+      "clients": [["client": ["identityKey": "bundle:test.first", "displayName": "First"]]],
+      "usage": [
+        ["source": ["identityKey": "test.first"]],
+        ["source": ["identityKey": "path:/tmp/Tool"], "target": ["identityKey": "bundle:other"]],
+      ],
+    ])
+    try binary(
+      ["DisplayInUseState": state, "APIUsageLiveActivityHiddenClients": ["old", "test.first"]]
+        as [String: Any]
+    ).write(to: activities.url)
+    model.openActivityApps()
+    try await waitUntil { model.activityApps != nil }
+    #expect(
+      model.activityApps == [
+        LiveActivityApp(id: "test.first", name: "First", isShown: false, isDetected: true),
+        LiveActivityApp(id: "/tmp/Tool", name: "Tool", isShown: true, isDetected: true),
+        LiveActivityApp(id: "old", name: "old", isShown: false, isDetected: false),
+      ])
+    model.setActivityShown(true, for: "test.first") { nil }
+    #expect(!model.changingLiveActivity && !model.liveActivityDisabled)
+    #expect(activities.hidden == ["old", "test.first"])
+    try activities.write(clients: ["bundle:next"], hidden: [])
+    try await waitUntil { model.activityApps?.first?.id == "next" }
+    #expect(model.activityApps?.allSatisfy(\.isShown) == true)
+    model.closeActivityApps()
+    #expect(model.activityApps == nil)
+  }
+
+  @Test func appChoicesSurviveGlobalHidingAndNewAppsRemainVisible() async throws {
+    let model = try await open()
+    model.setAutoHide(false)
+    try activities.write(clients: ["bundle:a", "bundle:b"], hidden: ["manual"])
+    model.openActivityApps()
+    try await waitUntil { model.activityApps?.count == 3 }
+    model.setActivityShown(false, for: "a") { self.activities.url }
+    try await waitUntil { model.activityApps?.first?.isShown == false }
+    #expect(activities.hidden == ["manual", "a"] && !model.monitoring)
+    model.setLiveActivityDisabled(true)
+    try await waitUntil { model.liveActivityDisabled && !model.changingLiveActivity }
+    model.setActivityShown(true, for: "a")
+    #expect(!model.changingLiveActivity && activities.hidden == ["manual", "a", "b"])
+    model.setLiveActivityDisabled(false)
+    try await waitUntil { !model.changingLiveActivity && !model.liveActivityDisabled }
+    #expect(activities.hidden == ["manual", "a"])
+    model.setActivityShown(true, for: "manual")
+    try await waitUntil { model.activityApps?.last?.isShown == true }
+    #expect(activities.hidden == ["a"])
+    model.setActivityShown(false, for: "manual")
+    try await waitUntil { !model.changingLiveActivity }
+    #expect(activities.hidden == ["a", "manual"])
+    try activities.write(clients: ["bundle:new"], hidden: ["a", "manual"])
+    model.screenUnlocked()
+    try await waitUntil { model.activityApps?.first?.id == "new" }
+    #expect(model.activityApps?.first?.isShown == true && !model.monitoring)
+    model.closeActivityApps()
+  }
+
+  @Test func hidingAlreadyHiddenAppsDoesNotClaimThemWhenSwitchingBack() async throws {
+    let model = try await open()
+    try activities.write(clients: ["bundle:existing"], hidden: ["existing"])
+    model.setLiveActivityDisabled(true) { self.activities.url }
+    try await waitUntil { !model.changingLiveActivity }
+    model.screenUnlocked()
+    model.setLiveActivityDisabled(false)
+    try await waitUntil { !model.changingLiveActivity }
+    model.openActivityApps()
+    try await waitUntil { model.activityApps?.first?.isShown == false }
+    #expect(activities.hidden == ["existing"] && !model.liveActivityDisabled)
+    model.setActivityShown(true, for: "existing")
+    try await waitUntil { model.activityApps?.first?.isShown == true }
+    #expect(activities.hidden == [])
+    model.closeActivityApps()
+  }
+
+  @Test func liveActivityRequestsAccessOnlyWhenConfirmedAndCancellationDoesNothing() async throws {
+    try activities.write(clients: ["bundle:app"], hidden: [])
+    let model = try await open()
+    #expect(!model.liveActivityDisabled && model.liveActivityError == nil)
+    model.setLiveActivityDisabled(true) { nil }
+    #expect(!model.liveActivityDisabled && !model.changingLiveActivity)
+    model.setLiveActivityDisabled(true) { self.directory }
+    #expect(model.liveActivityError != nil && !model.liveActivityDisabled)
+    #expect(activities.hidden == [] && model.monitoring)
+  }
+
+  @Test func liveActivityFollowsNewClientsWithoutIconMonitoringAndRestoresAfterRelaunch()
+    async throws
+  {
+    try activities.write(clients: [], hidden: ["original"])
+    var model = try await open()
+    model.setAutoHide(false)
+    model.setLiveActivityDisabled(true) { self.activities.url }
+    try await waitUntil { !model.changingLiveActivity }
+    #expect(model.liveActivityDisabled && model.monitoring && !model.coordinator.monitoring)
+    try activities.write(clients: ["bundle:first"], hidden: ["original"])
+    try await waitUntil { self.activities.hidden == ["original", "first"] }
+    try await waitUntil { !model.changingLiveActivity }
+    _ = model.prepareToQuit()
+    try activities.write(clients: ["bundle:second"], hidden: ["original", "first", "manual"])
+    model = try await open()
+    try await waitUntil { self.activities.hidden == ["original", "first", "manual", "second"] }
+    model.setLiveActivityDisabled(false) {
+      Issue.record("Unexpected second permission request")
+      return nil
+    }
+    try await waitUntil { !model.changingLiveActivity }
+    #expect(!model.liveActivityDisabled && !model.monitoring)
+    #expect(self.activities.hidden == ["original", "manual"])
+    #expect(store.allowedWrites.isEmpty && store.hostWrites.isEmpty)
+    try activities.write(clients: ["bundle:third"], hidden: [])
+    try await Task.sleep(for: .milliseconds(200))
+    #expect(activities.hidden == [])
+  }
+
+  @Test func failedRestoreResumesOnRelaunchWithoutHidingNewClients() async throws {
+    try activities.write(clients: ["bundle:first", "bundle:second"], hidden: ["manual"])
+    let file = activities
+    let prefs = LiveActivityPreferences(file: file.url, defaults: defaults, read: file.read) {
+      id, hidden in
+      if id == "second" && !hidden { throw Problem("write denied") }
+      try file.setHidden(id, hidden)
+    }
+    try prefs.grant.authorize(file.url)
+    try prefs.apply(disabled: true)
+    #expect(throws: Problem.self) { try prefs.apply(disabled: false) }
+    #expect(prefs.needsRestore && file.hidden == ["manual", "second"])
+    try file.write(clients: ["bundle:new", "bundle:first"], hidden: ["manual", "second"])
+    let model = try await open()
+    try await waitUntil { !model.changingLiveActivity }
+    #expect(!model.liveActivityDisabled && !prefs.needsRestore)
+    #expect(file.hidden == ["manual"])
+  }
+
+  @Test func missingFileGrantCanBeRecoveredWithoutLosingOriginalOptOuts() async throws {
+    try activities.write(clients: ["bundle:first"], hidden: ["manual"])
+    let prefs = LiveActivityPreferences(
+      file: activities.url, defaults: defaults, read: activities.read,
+      setHidden: activities.setHidden)
+    try prefs.grant.authorize(activities.url)
+    try prefs.apply(disabled: true)
+    defaults.removeObject(forKey: "liveActivityFileBookmark")
+    let model = try await open()
+    #expect(model.liveActivityDisabled && model.liveActivityError != nil)
+    model.setLiveActivityDisabled(false) { nil }
+    #expect(activities.hidden == ["manual", "first"])
+    model.setLiveActivityDisabled(false) { self.activities.url }
+    try await waitUntil { !model.changingLiveActivity }
+    #expect(!model.liveActivityDisabled && model.liveActivityError == nil)
+    #expect(activities.hidden == ["manual"])
+  }
+
+  @Test func invalidLiveActivityListLeavesIconMonitoringUsable() async throws {
+    let model = try await open()
+    try binary(["APIUsageLiveActivityHiddenClients": "invalid"]).write(to: activities.url)
+    model.setLiveActivityDisabled(true) { self.activities.url }
+    try await waitUntil { !model.changingLiveActivity }
+    #expect(!model.liveActivityDisabled && model.liveActivityError != nil)
+    #expect(model.report.ready && model.coordinator.monitoring)
+    #expect(activities.hidden == nil)
   }
 
   @Test(arguments: [nil, false, true] as [Bool?])

@@ -4,6 +4,111 @@ import Testing
 
 @Suite("System services")
 struct SystemServicesTests {
+  @Test func liveActivityNormalizesClientsAndOnlyRestoresItsOwnChanges() throws {
+    let suite = "QuietAXTests." + UUID().uuidString
+    let defaults = try #require(UserDefaults(suiteName: suite))
+    let directory = FileManager.default.temporaryDirectory.appendingPathComponent(suite)
+    defer {
+      defaults.removePersistentDomain(forName: suite)
+      try? FileManager.default.removeItem(at: directory)
+    }
+    let file = try ActivityFile(directory: directory)
+    try file.write(
+      clients: ["bundle:a", "bundle:b", "path:/tmp/Tool", "b", "bundle:"], hidden: ["a"])
+    let prefs = LiveActivityPreferences(
+      file: file.url, defaults: defaults, read: file.read, setHidden: file.setHidden)
+    #expect(throws: Problem.self) { try prefs.apply(disabled: true) }
+    try prefs.grant.authorize(file.url)
+    try prefs.apply(disabled: true)
+    try prefs.apply(disabled: true)
+    #expect(file.hidden == ["a", "/tmp/Tool", "b"])
+    try file.write(clients: [], hidden: ["a", "b", "new"])
+    try prefs.apply(disabled: false)
+    #expect(file.hidden == ["a", "new"])
+    #expect(try NSDictionary(contentsOf: file.url, error: ())["unrelated"] as? Bool == true)
+    #expect(!prefs.isEnabled)
+  }
+
+  @Test func delayedLiveActivityWriteIsVerifiedAndCanBeUndone() throws {
+    let suite = "QuietAXTests." + UUID().uuidString
+    let defaults = try #require(UserDefaults(suiteName: suite))
+    let directory = FileManager.default.temporaryDirectory.appendingPathComponent(suite)
+    defer {
+      defaults.removePersistentDomain(forName: suite)
+      try? FileManager.default.removeItem(at: directory)
+    }
+    let file = try ActivityFile(directory: directory)
+    try file.write(clients: ["bundle:late"], hidden: ["manual"])
+    var notifications = 0
+    let prefs = LiveActivityPreferences(
+      file: file.url, defaults: defaults, read: file.read, requestRefresh: { notifications += 1 },
+      setHidden: { id, hidden in
+        DispatchQueue.global().asyncAfter(deadline: .now() + .milliseconds(600)) {
+          try? file.setHidden(id, hidden)
+        }
+      })
+    try prefs.grant.authorize(file.url)
+    try prefs.apply(disabled: true)
+    #expect(file.hidden == ["manual", "late"] && prefs.isEnabled)
+    try prefs.apply(disabled: true)
+    #expect(notifications == 1)
+    try prefs.apply(disabled: true, refreshIfUnchanged: true)
+    #expect(notifications == 2)
+    try prefs.apply(disabled: false)
+    #expect(file.hidden == ["manual"] && !prefs.isEnabled)
+    #expect(notifications == 3)
+  }
+
+  @Test func liveActivityPartialWritesRemainRecoverableAndDeniedWritesDoNotClaimOwnership() throws {
+    let suite = "QuietAXTests." + UUID().uuidString
+    let defaults = try #require(UserDefaults(suiteName: suite))
+    let directory = FileManager.default.temporaryDirectory.appendingPathComponent(suite)
+    defer {
+      defaults.removePersistentDomain(forName: suite)
+      try? FileManager.default.removeItem(at: directory)
+    }
+    let file = try ActivityFile(directory: directory)
+    try file.write(clients: ["bundle:a", "bundle:b"], hidden: [])
+    let prefs = LiveActivityPreferences(file: file.url, defaults: defaults, read: file.read) {
+      id, hidden in
+      if id == "a" && hidden { try file.setHidden(id, hidden) }
+    }
+    try prefs.grant.authorize(file.url)
+    #expect(throws: Problem.self) { try prefs.apply(disabled: true) }
+    #expect(file.hidden == ["a"] && prefs.isEnabled)
+    try file.write(clients: [], hidden: ["a", "b"])
+    #expect(throws: Problem.self) { try prefs.apply(disabled: false) }
+    #expect(prefs.isEnabled)
+    let retry = LiveActivityPreferences(
+      file: file.url, defaults: defaults, read: file.read, setHidden: file.setHidden)
+    try retry.apply(disabled: false)
+    #expect(file.hidden == ["b"])
+  }
+
+  @Test func malformedActivityStateDoesNotBlockRestoring() throws {
+    let suite = "QuietAXTests." + UUID().uuidString
+    let defaults = try #require(UserDefaults(suiteName: suite))
+    let directory = FileManager.default.temporaryDirectory.appendingPathComponent(suite)
+    defer {
+      defaults.removePersistentDomain(forName: suite)
+      try? FileManager.default.removeItem(at: directory)
+    }
+    let file = try ActivityFile(directory: directory)
+    try file.write(clients: ["bundle:first"], hidden: ["manual"])
+    let prefs = LiveActivityPreferences(
+      file: file.url, defaults: defaults, read: file.read, setHidden: file.setHidden)
+    try prefs.grant.authorize(file.url)
+    try prefs.apply(disabled: true)
+    try binary(
+      ["DisplayInUseState": Data(), "APIUsageLiveActivityHiddenClients": ["manual", "first"]]
+        as [String: Any]
+    )
+    .write(to: file.url, options: .atomic)
+    #expect(throws: Problem.self) { try prefs.apply(disabled: true) }
+    try prefs.apply(disabled: false)
+    #expect(file.hidden == ["manual"])
+  }
+
   @Test func onlyTargetInsertionsSignalAnAgentLaunch() {
     let inserted = SystemStatusItemObserver.agentInserted
     let other = "org.test.accessory"

@@ -7,8 +7,10 @@ struct MainMenuTests {
   private final class SpyDelegate: NSObject, NSApplicationDelegate {
     var recheckCount = 0
     var helpCount = 0
+    var guideCount = 0
 
     @objc func recheck(_ sender: Any?) { recheckCount += 1 }
+    @objc func showGuide(_ sender: Any?) { guideCount += 1 }
     @objc func openHelp(_ sender: Any?) { helpCount += 1 }
   }
 
@@ -31,7 +33,7 @@ struct MainMenuTests {
     app.delegate = spy
     MainMenu.install(
       in: app, recheck: #selector(SpyDelegate.recheck(_:)),
-      help: #selector(SpyDelegate.openHelp(_:)))
+      guide: #selector(SpyDelegate.showGuide(_:)), help: #selector(SpyDelegate.openHelp(_:)))
 
     let main = try #require(app.mainMenu)
     #expect(main.items.count == 6)
@@ -87,6 +89,10 @@ struct MainMenuTests {
     #expect(recheck.keyEquivalent == "r" && recheck.target === spy)
     #expect(app.sendAction(recheck.action!, to: recheck.target, from: recheck))
     #expect(spy.recheckCount == 1)
+
+    let guide = try #require(help.items.first { $0.action == #selector(SpyDelegate.showGuide(_:)) })
+    #expect(guide.target === spy && app.sendAction(guide.action!, to: guide.target, from: guide))
+    #expect(spy.guideCount == 1 && spy.helpCount == 0)
 
     let openHelp = try #require(
       help.items.first { $0.action == #selector(SpyDelegate.openHelp(_:)) })

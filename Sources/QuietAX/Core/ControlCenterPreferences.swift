@@ -6,12 +6,10 @@ enum AccessState: Equatable {
 }
 
 final class ControlCenterPreferences {
-  private static let bookmarkKey = "controlCenterPreferencesBookmark"
   let directory: URL
   var domain: String { directory.appendingPathComponent("group.com.apple.controlcenter").path }
-  private let defaults: UserDefaults
-  private var scopedURL: URL?
-  var hasFolderGrant: Bool { scopedURL != nil }
+  private let grant: PreferencesGrant
+  var hasFolderGrant: Bool { grant.isActive }
 
   init(
     directory: URL = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(
@@ -20,17 +18,9 @@ final class ControlCenterPreferences {
     defaults: UserDefaults = .standard
   ) {
     self.directory = directory.standardizedFileURL
-    self.defaults = defaults
-    if let data = defaults.data(forKey: Self.bookmarkKey) {
-      do {
-        try activate(data)
-      } catch {
-        defaults.removeObject(forKey: Self.bookmarkKey)
-      }
-    }
+    grant = PreferencesGrant(
+      url: directory, key: "controlCenterPreferencesBookmark", defaults: defaults)
   }
-
-  deinit { scopedURL?.stopAccessingSecurityScopedResource() }
 
   @MainActor
   func chooseFolder() -> URL? {
@@ -46,14 +36,54 @@ final class ControlCenterPreferences {
   }
 
   func authorize(_ url: URL) throws {
+    try grant.authorize(url)
+  }
+
+  func probeAccess() -> AccessState {
+    let fd = open(domain + ".plist", O_RDONLY | O_CLOEXEC | O_NONBLOCK)
+    if fd >= 0 {
+      close(fd)
+      return .granted
+    }
+    switch errno {
+    case EPERM, EACCES: return .denied
+    case ENOENT: return .missing
+    default: return .unavailable
+    }
+  }
+}
+
+final class PreferencesGrant {
+  let url: URL
+  private let bookmarkKey: String
+  private let defaults: UserDefaults
+  private var scopedURL: URL?
+  var isActive: Bool { scopedURL != nil }
+
+  init(url: URL, key: String, defaults: UserDefaults) {
+    self.url = url.standardizedFileURL
+    self.bookmarkKey = key
+    self.defaults = defaults
+    if let data = defaults.data(forKey: bookmarkKey) {
+      do {
+        try activate(data)
+      } catch {
+        defaults.removeObject(forKey: bookmarkKey)
+      }
+    }
+  }
+
+  deinit { scopedURL?.stopAccessingSecurityScopedResource() }
+
+  func authorize(_ url: URL) throws {
     guard matches(url) else {
-      throw Problem(L("Select the Preferences folder inside group.com.apple.controlcenter."))
+      throw Problem(L("Choose the requested settings file or folder."))
     }
     try activate(bookmark(for: url))
   }
 
   private func matches(_ url: URL) -> Bool {
-    url.isFileURL && url.standardizedFileURL.path == directory.path
+    url.isFileURL && url.standardizedFileURL.path == self.url.path
   }
 
   private func bookmark(for url: URL) throws -> Data {
@@ -67,30 +97,19 @@ final class ControlCenterPreferences {
     let url = try URL(
       resolvingBookmarkData: data, options: [.withSecurityScope, .withoutUI],
       relativeTo: nil, bookmarkDataIsStale: &stale)
-    guard matches(url), url.startAccessingSecurityScopedResource() else { throw AccessIssue.read }
+    guard matches(url), url.startAccessingSecurityScopedResource() else {
+      throw Problem(L("Could not save access to the settings."))
+    }
     do {
       let current = stale ? try bookmark(for: url) : data
-      if defaults.data(forKey: Self.bookmarkKey) != current {
-        defaults.set(current, forKey: Self.bookmarkKey)
+      if defaults.data(forKey: bookmarkKey) != current {
+        defaults.set(current, forKey: bookmarkKey)
       }
       scopedURL?.stopAccessingSecurityScopedResource()
       scopedURL = url
     } catch {
       url.stopAccessingSecurityScopedResource()
       throw error
-    }
-  }
-
-  func probeAccess() -> AccessState {
-    let fd = open(domain + ".plist", O_RDONLY | O_CLOEXEC | O_NONBLOCK)
-    if fd >= 0 {
-      close(fd)
-      return .granted
-    }
-    switch errno {
-    case EPERM, EACCES: return .denied
-    case ENOENT: return .missing
-    default: return .unavailable
     }
   }
 }

@@ -91,3 +91,38 @@ func waitUntil(
     try await Task.sleep(for: .milliseconds(10))
   }
 }
+
+struct ActivityFile {
+  let url: URL
+  private let hiddenKey = "APIUsageLiveActivityHiddenClients"
+
+  init(directory: URL) throws {
+    try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+    url = directory.appendingPathComponent("com.apple.universalaccess.plist")
+    try write(clients: [], hidden: [])
+  }
+
+  func write(clients: [String], hidden: [String]) throws {
+    let entries = clients.map { ["client": ["identityKey": $0]] }
+    let state = try binary(["clients": entries])
+    try binary(["DisplayInUseState": state, hiddenKey: hidden, "unrelated": true] as [String: Any])
+      .write(to: url, options: .atomic)
+  }
+
+  func read() throws -> [String: Any] {
+    try NSDictionary(contentsOf: url, error: ()) as! [String: Any]
+  }
+
+  var hidden: [String]? {
+    let values = try? NSDictionary(contentsOf: url, error: ())
+    return values?[hiddenKey] as? [String]
+  }
+
+  func setHidden(_ id: String, _ disabled: Bool) throws {
+    var values = try NSDictionary(contentsOf: url, error: ()) as! [String: Any]
+    var ids = values[hiddenKey] as! [String]
+    if disabled { ids.append(id) } else { ids.removeAll { $0 == id } }
+    values[hiddenKey] = ids
+    try binary(values).write(to: url, options: .atomic)
+  }
+}

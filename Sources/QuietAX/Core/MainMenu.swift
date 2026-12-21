@@ -2,7 +2,7 @@ import AppKit
 
 @MainActor
 enum MainMenu {
-  static func install(in app: NSApplication, recheck: Selector, help: Selector) {
+  static func install(in app: NSApplication, recheck: Selector, guide: Selector, help: Selector) {
     let main = NSMenu()
     func submenu(_ title: String) -> NSMenu {
       let menu = NSMenu(title: title)
@@ -62,6 +62,8 @@ enum MainMenu {
       keyEquivalent: "")
 
     let helpMenu = submenu(L("Help"))
+    helpMenu.addItem(withTitle: L("Menu Bar Guide"), action: guide, keyEquivalent: "").target =
+      app.delegate
     helpMenu.addItem(withTitle: L("QuietAX Help"), action: help, keyEquivalent: "?").target =
       app.delegate
 

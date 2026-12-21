@@ -1,6 +1,50 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "A numbered pill showing active apps. Turn it off per app or for all apps.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使用中のアプリ数を示す数字付きカプセルです。アプリごと、または一括でオフにできます。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "带数字的胶囊，显示正在使用权限的应用数。可按应用或一键关闭。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "帶數字的膠囊，顯示正在使用權限的 App 數量。可依 App 或一鍵關閉。"
+          }
+        }
+      }
+    },
+    "A standalone icon that can appear when Live Activities are off. Grant access to auto-hide it.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ライブアクティビティの終了後やオフ時に残るアイコンです。アクセス許可で自動非表示にできます。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "实时活动关闭后残留的独立图标。授权后可自动隐藏。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "即時動態關閉後殘留的獨立圖示。授權後可自動隱藏。"
+          }
+        }
+      }
+    },
     "About QuietAX": {
       "localizations": {
         "ja": {
@@ -19,6 +63,72 @@
           "stringUnit": {
             "state": "translated",
             "value": "關於 QuietAX"
+          }
+        }
+      }
+    },
+    "Alerts are off for every detected app. Turn one on to allow the Live Activity.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "検出された全アプリで通知がオフです。表示するには、いずれかのアプリをオンにしてください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "当前检测到的应用均已关闭提示。打开其中一个开关，即可允许该应用显示实时活动。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目前偵測到的 App 均已關閉提示。打開其中一個開關，即可允許該 App 顯示即時動態。"
+          }
+        }
+      }
+    },
+    "All apps are hidden. Switch back to restore your per-app settings.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "全アプリで非表示にしています。個別設定に戻すと、以前の設定が復元されます。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已为所有应用关闭实时活动。切回按应用设置后，将恢复之前的选择。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已為所有 App 關閉即時動態。切回個別設定後，將恢復先前的選擇。"
+          }
+        }
+      }
+    },
+    "All menu bar icons may briefly disappear. This won’t hide Live Activities.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "メニューバーのすべてのアイコンが一時的に消えることがあります。ライブアクティビティは消えません。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "所有菜单栏图标可能会短暂消失。此操作无法隐藏实时活动。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "所有選單列圖示可能會短暫消失。此操作無法隱藏即時動態。"
           }
         }
       }
@@ -45,7 +155,73 @@
         }
       }
     },
-    "Automatically Check for Updates": {
+    "Allow Access…": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アクセスを許可…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "允许访问…"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "允許取用⋯"
+          }
+        }
+      }
+    },
+    "Allow access to Live Activity settings.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ライブアクティビティ設定へのアクセスを許可してください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请允许 QuietAX 访问实时活动设置。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "請允許 QuietAX 取用即時動態設定。"
+          }
+        }
+      }
+    },
+    "Applies to current and future apps": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "現在および今後のアプリに適用"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "对现有及后续应用生效"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "適用於現有與後續 App"
+          }
+        }
+      }
+    },
+    "Auto-Hide Menu Bar Icon": {
       "localizations": {
         "ja": {
           "stringUnit": {
@@ -63,6 +239,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "自動檢查更新"
+          }
+        }
+      }
+    },
+    "Automatically Download and Install Updates": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アップデートを自動的にダウンロードしてインストール"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自动下载并安装更新"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自動下載並安裝更新"
           }
         }
       }
@@ -243,6 +441,28 @@
         }
       }
     },
+    "Check which apps can still show alerts. After a change, give macOS a moment to refresh.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "通知がオンのアプリを確認してください。変更が反映されるまで少し時間がかかることがあります。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "检查哪些应用仍允许显示提示。更改后，macOS 可能需要一点时间刷新。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "確認哪些 App 仍可顯示提示。更改後，macOS 可能需要一點時間重新整理。"
+          }
+        }
+      }
+    },
     "Checking…": {
       "localizations": {
         "ja": {
@@ -265,24 +485,24 @@
         }
       }
     },
-    "Choose Folder…": {
+    "Choose the requested settings file or folder.": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "フォルダを選択…"
+            "value": "指定された設定ファイルまたはフォルダを選択してください。"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "选择文件夹…"
+            "value": "请选择指定的设置文件或文件夹。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "選取檔案夾…"
+            "value": "請選取指定的設定檔或檔案夾。"
           }
         }
       }
@@ -305,28 +525,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "關閉"
-          }
-        }
-      }
-    },
-    "Control Center Access": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "コントロールセンターへのアクセス"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "访问控制中心设置"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "取用控制中心設定"
           }
         }
       }
@@ -419,6 +617,28 @@
         }
       }
     },
+    "Could not monitor Live Activity settings.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ライブアクティビティ設定の変更を監視できません。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法监听实时活动设置的变化。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無法監看即時動態設定的變更。"
+          }
+        }
+      }
+    },
     "Could not open the Control Center preferences file. Try again later.": {
       "localizations": {
         "ja": {
@@ -437,6 +657,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "無法開啟「控制中心」偏好設定檔案，請稍後再試。"
+          }
+        }
+      }
+    },
+    "Could not read the Live Activity setting.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ライブアクティビティの設定を読み取れませんでした。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法读取实时活动设置。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無法讀取即時動態設定。"
           }
         }
       }
@@ -485,6 +727,28 @@
         }
       }
     },
+    "Could not save access to the settings.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "設定へのアクセス権を保存できませんでした。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法保存对设置的访问权限。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無法儲存設定的取用權限。"
+          }
+        }
+      }
+    },
     "Could not verify menu bar settings.": {
       "localizations": {
         "ja": {
@@ -503,6 +767,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "無法驗證選單列設定。"
+          }
+        }
+      }
+    },
+    "Could not verify the Live Activity setting.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ライブアクティビティの設定の変更を確認できませんでした。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法确认实时活动设置是否已更改。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無法確認即時動態設定是否已更改。"
           }
         }
       }
@@ -573,6 +859,28 @@
         }
       }
     },
+    "Detected Apps": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "検出されたアプリ"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "当前检测到的应用"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目前偵測到的 App"
+          }
+        }
+      }
+    },
     "Diagnostics copied": {
       "localizations": {
         "ja": {
@@ -591,6 +899,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "已複製診斷資訊"
+          }
+        }
+      }
+    },
+    "Done": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "完了"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "完成"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "完成"
           }
         }
       }
@@ -683,6 +1013,94 @@
         }
       }
     },
+    "Finish setting up the menu bar icon in the main window first.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "まずメインウインドウでメニューバーアイコンの設定を完了してください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请先回到主窗口，完成菜单栏图标的设置。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "請先回到主視窗，完成選單列圖示的設定。"
+          }
+        }
+      }
+    },
+    "Get Started": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "設定を始める"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "开始设置"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "開始設定"
+          }
+        }
+      }
+    },
+    "Grant Access…": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アクセスを許可…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "授权访问…"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "授權取用…"
+          }
+        }
+      }
+    },
+    "Grant access to hide this icon automatically. Click Allow Access in the window that opens.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アクセスを許可するとこのアイコンを自動で隠せます。下のボタンを押し、開いたウインドウで「アクセスを許可」をクリックしてください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "授权后即可自动隐藏此图标。点击下方按钮后，在弹出窗口中直接点「允许访问」即可。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "授權後即可自動隱藏此圖示。點擊下方按鈕後，在彈出視窗中直接點「允許取用」即可。"
+          }
+        }
+      }
+    },
     "Help": {
       "localizations": {
         "ja": {
@@ -705,24 +1123,46 @@
         }
       }
     },
-    "Hide Once": {
+    "Hidden (Inactive)": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "今回だけ隠す"
+            "value": "非表示（現在未使用）"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "隐藏一次"
+            "value": "已隐藏（未活跃）"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "隱藏一次"
+            "value": "已隱藏（未啟用）"
+          }
+        }
+      }
+    },
+    "Hide Icon Once": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今回だけアイコンを隠す"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "隐藏一次图标"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "隱藏一次圖示"
           }
         }
       }
@@ -771,68 +1211,46 @@
         }
       }
     },
-    "Hide automatically after unlock": {
+    "Hides on unlock or icon recreation": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "ロック解除後に自動で隠す"
+            "value": "ロック解除や再作成時に自動非表示"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "解锁后自动隐藏"
+            "value": "解锁或系统重建时自动隐藏"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "解鎖後自動隱藏"
+            "value": "解鎖或系統重建時自動隱藏"
           }
         }
       }
     },
-    "Icon still visible?": {
+    "Hiding an indicator does not change app permissions. Only hide alerts for apps you trust.": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "アイコンが消えない場合"
+            "value": "表示を隠してもアプリの権限は変わりません。信頼できるアプリの通知だけをオフにしてください。"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "图标仍可见？"
+            "value": "隐藏提示不影响应用权限。建议只对信任的应用关闭提示。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "圖示仍然可見？"
-          }
-        }
-      }
-    },
-    "If Hide Once didn’t work, try restarting the menu bar. All menu bar icons may briefly disappear. This won’t hide the blue Live Activity.": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "「今回だけ隠す」をクリックしてもアイコンが消えない場合は、メニューバーを再起動してみてください。メニューバーのすべてのアイコンが一時的に消えることがあります。青いライブアクティビティは非表示になりません。"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "如果点按「隐藏一次」后图标仍然可见，可以尝试重启菜单栏。所有菜单栏图标可能会短暂消失。此操作无法隐藏蓝色实时活动。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "如果按下「隱藏一次」後圖示仍然可見，可以嘗試重新啟動選單列。所有選單列圖示可能會短暫消失。此操作無法隱藏藍色即時動態。"
+            "value": "隱藏提示不會影響 App 權限。建議只對信任的 App 關閉提示。"
           }
         }
       }
@@ -855,6 +1273,94 @@
           "stringUnit": {
             "state": "translated",
             "value": "登入時自動啟動"
+          }
+        }
+      }
+    },
+    "Live Activity": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ライブアクティビティ"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "实时活动"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "即時動態"
+          }
+        }
+      }
+    },
+    "Manage Apps…": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アプリごとに管理…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "按应用管理…"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "依 App 管理…"
+          }
+        }
+      }
+    },
+    "Menu Bar Guide": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "メニューバーのガイド"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "菜单栏提示指南"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "選單列提示指南"
+          }
+        }
+      }
+    },
+    "Menu Bar Icon": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "メニューバーアイコン"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "菜单栏图标"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "選單列圖示"
           }
         }
       }
@@ -899,6 +1405,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "請先將 QuietAX 移到「應用程式」"
+          }
+        }
+      }
+    },
+    "No apps detected yet.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アプリはまだ検出されていません。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "尚未检测到应用。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "尚未偵測到 App。"
           }
         }
       }
@@ -965,28 +1493,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "QuietAX 輔助說明"
-          }
-        }
-      }
-    },
-    "QuietAX needs access to the Control Center Preferences folder to change the menu bar icon.": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "メニューバーのアイコンを変更するため、コントロールセンターの「Preferences」フォルダへのアクセスを許可してください。"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "请允许 QuietAX 访问控制中心的 Preferences 文件夹，以便更改菜单栏图标的显示状态。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "請允許 QuietAX 取用控制中心的 Preferences 檔案夾，以更改選單列圖示的顯示狀態。"
           }
         }
       }
@@ -1145,6 +1651,28 @@
         }
       }
     },
+    "Restart Menu Bar…": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "メニューバーを再起動…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重启菜单栏…"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重新啟動選單列⋯"
+          }
+        }
+      }
+    },
     "Restart the menu bar?": {
       "localizations": {
         "ja": {
@@ -1185,6 +1713,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "全選"
+          }
+        }
+      }
+    },
+    "Select com.apple.universalaccess.plist to let QuietAX manage Live Activity settings.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ライブアクティビティの設定を変更するため、com.apple.universalaccess.plist を選択してください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请选择 com.apple.universalaccess.plist，允许 QuietAX 修改实时活动设置。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "請選取 com.apple.universalaccess.plist，允許 QuietAX 修改即時動態設定。"
           }
         }
       }
@@ -1255,6 +1805,28 @@
         }
       }
     },
+    "Show Live Activities": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ライブアクティビティを表示"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "显示实时活动"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "顯示即時動態"
+          }
+        }
+      }
+    },
     "Show in Finder": {
       "localizations": {
         "ja": {
@@ -1295,6 +1867,50 @@
           "stringUnit": {
             "state": "translated",
             "value": "已顯示。"
+          }
+        }
+      }
+    },
+    "Still Visible?": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "まだ表示されますか？"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "提示还在？"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "提示還在嗎？"
+          }
+        }
+      }
+    },
+    "Switch to per-app settings to make changes.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "個別設定に戻してから変更してください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请先恢复按应用设置。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "請先恢復個別設定。"
           }
         }
       }
@@ -1387,6 +2003,182 @@
         }
       }
     },
+    "This hides System & App Protection Override Live Activities even for apps you don’t trust. Use Manage Apps to hide alerts only for trusted apps.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "信頼していないアプリも含め、すべてのアプリでこのライブアクティビティが非表示になります。信頼できるアプリだけを対象にするには「アプリごとに管理」を使ってください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这会隐藏所有应用的此类实时活动，包括你不信任的应用。建议改用「按应用管理」，只为信任的应用关闭提示。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "這會隱藏所有 App 的這類即時動態，包括你不信任的 App。建議改用「依 App 管理」，只為信任的 App 關閉提示。"
+          }
+        }
+      }
+    },
+    "This version of macOS doesn’t support changing Live Activities.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このバージョンの macOS ではライブアクティビティの設定を変更できません。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此版本的 macOS 不支持更改实时活动设置。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此版本的 macOS 不支援更改即時動態設定。"
+          }
+        }
+      }
+    },
+    "Try hiding the icon once. If it stays visible, restart the menu bar and try again.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "一度アイコンを隠してみてください。消えない場合はメニューバーを再起動し、もう一度試してください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "先试着隐藏一次图标。如果图标还在，请重启菜单栏，再试一次。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "先試著隱藏一次圖示。如果圖示還在，請重新啟動選單列後再試一次。"
+          }
+        }
+      }
+    },
+    "Turn Off All Live Activities": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "すべてのライブアクティビティをオフ"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "关闭全部实时活动"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "關閉全部即時動態"
+          }
+        }
+      }
+    },
+    "Turn Off for All Apps": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "全アプリでオフにする"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "为所有应用关闭"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "為所有 App 關閉"
+          }
+        }
+      }
+    },
+    "Turn off Live Activities for all apps?": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "すべてのアプリでライブアクティビティをオフにしますか？"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "要关闭所有应用的实时活动吗？"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "要關閉所有 App 的即時動態嗎？"
+          }
+        }
+      }
+    },
+    "Turn off a switch to hide that app’s pill. New apps are on by default—only hide trusted apps.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "スイッチをオフにするとそのアプリのカプセルが非表示になります。新しいアプリはデフォルトでオンです。信頼できるアプリのみオフにしてください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "关闭开关即可隐藏对应应用的胶囊提示。新应用默认开启，建议仅对信任的应用关闭。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "關閉開關即可隱藏對應 App 的膠囊提示。新 App 預設開啟，建議僅對信任的 App 關閉。"
+          }
+        }
+      }
+    },
+    "Two menu bar indicators": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "メニューバーの2つの表示"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "菜单栏里的两种提示"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "選單列上的兩種提示"
+          }
+        }
+      }
+    },
     "Undo": {
       "localizations": {
         "ja": {
@@ -1405,6 +2197,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "還原"
+          }
+        }
+      }
+    },
+    "Unexpected Live Activity settings format.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ライブアクティビティの設定形式を認識できません。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法识别实时活动设置的格式。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無法辨識即時動態設定的格式。"
           }
         }
       }
@@ -1431,6 +2245,28 @@
         }
       }
     },
+    "Use Per-App Settings": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "個別設定に戻す"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "恢复按应用设置"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "恢復個別設定"
+          }
+        }
+      }
+    },
     "View": {
       "localizations": {
         "ja": {
@@ -1449,6 +2285,50 @@
           "stringUnit": {
             "state": "translated",
             "value": "顯示"
+          }
+        }
+      }
+    },
+    "When apps use System & App Protection Override, macOS can show two menu bar indicators.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アプリが「システムとアプリの保護のオーバーライド」を使うと、macOS はメニューバーに2つの表示を出します。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "应用使用「系统与 App 保护覆盖」权限时，macOS 会在菜单栏显示以下两种提示。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "App 使用「系統與 App 保護覆寫」權限時，macOS 會在選單列顯示以下兩種提示。"
+          }
+        }
+      }
+    },
+    "Which indicator is still visible?": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "どちらが表示されていますか？"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "菜单栏上还有哪种提示？"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "選單列上還有哪一種提示？"
           }
         }
       }

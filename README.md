@@ -1,82 +1,84 @@
 <div align="center">
   <img src="./assets/banner.svg" alt="QuietAX banner" width="100%">
   <h1>QuietAX</h1>
-  <p>Automatically hide the "System & App Protection Override" icon from the macOS menu bar.</p>
+  <p>Hide the "System & App Protection Override" Live Activity and icon in the macOS menu bar.</p>
   <p>
     English · <a href="README.zh-CN.md">简体中文</a> · <a href="README.ja.md">日本語</a>
   </p>
 </div>
 
-> **This indicator was introduced in macOS 27.3.** Hopefully Apple adds a system-level toggle to turn this off soon—the current design is just plain dumb.
+> **Introduced in macOS 27.3.** Hopefully Apple adds a system-level toggle soon—the current design is just plain dumb.
 >
-> **TL;DR:** This isn't a perfect solution, just the best workaround found so far. It puts the icon into a hideable state and hides it the moment the system resurfaces it after unlock or re-creation—though you may still catch a brief flash on occasion.
+> QuietAX is a pragmatic workaround: it manages the Live Activity pill per app (or globally) and hides the standalone menu bar icon as soon as macOS resurfaces it. Because the icon can only be hidden after macOS recreates it, you may still see an occasional brief flash.
 
-## Installation & Permissions
-
-Install with Homebrew:
+## Install
 
 ```bash
 brew install --cask maxchang3/tap/quietax
 ```
 
-Or download the DMG from [GitHub Releases](https://github.com/maxchang3/QuietAX/releases), drag **QuietAX** into your **Applications** folder, and open it from there (do not run it directly from the DMG or the Downloads folder, or permissions and Login Items will not persist).
+Or download the DMG from [GitHub Releases](https://github.com/maxchang3/QuietAX/releases), drag **QuietAX** into your **Applications** folder, and open it from there (do not run it directly from the DMG or Downloads, or permissions and Login Items will not persist).
 
 On first launch, trust the app using any of the following methods:
-   - Right-click **QuietAX.app** in Finder → **Open** → **Open**
-   - Go to **System Settings → Privacy & Security** and click **Open Anyway**
-   - Run in Terminal: `xattr -dr com.apple.quarantine /Applications/QuietAX.app`
 
-If QuietAX asks for access to Control Center settings, click **Choose Folder…**, then click **Allow Access** in the window that opens.
+Use any of the following:
+- Right-click **QuietAX.app** in Finder → **Open** → **Open**
+- **System Settings → Privacy & Security** → **Open Anyway**
+- Terminal: `xattr -dr com.apple.quarantine /Applications/QuietAX.app`
 
-## What if the icon stays visible?
-
-1. Try **Hide Once**.
-2. If it remains visible, click **Icon still visible?** → **Restart Menu Bar**. This restarts `MenuBarAgent` for your account (icons will briefly disappear). Once they return, try **Hide Once** again.
-
-**Diagnostics:** Choose **Icon still visible? → Copy Diagnostics** to copy settings and the last operation to your clipboard (excludes app lists and file paths). Visibility is checked only on copy and reports `unknown` if existing permissions can't verify it.
-
-*Note: QuietAX never restarts the menu bar automatically, and restarting it won't hide the blue Live Activity.*
+</details>
 
 ## Usage
 
-- **Background Mode & Restore:** Once auto-hide is enabled, closing the window moves QuietAX to the background; double-click **QuietAX.app** again to reopen it. Turning off the main toggle immediately restores the menu bar icon.
-- **Relationship with Live Activities:** QuietAX only hides the menu bar icon and does not touch Live Activities (the blue pill). macOS only displays the menu bar icon once a Live Activity is disabled or ends. If you also want to hide the blue pill, disable Live Activities for trusted apps as needed in System Settings.
+When an app uses **System & App Protection Override**, macOS can show two separate menu bar indicators. Hiding either leaves the app’s permissions intact.
 
-To globally disable Live Activities for `AXVisualSupportAgent`, run:
+| Indicator | When it appears | How QuietAX handles it |
+| :--- | :--- | :--- |
+| **Live Activity** (numbered pill) | While apps actively use the permission | Hide per app (**Manage Apps…**) or globally (**Turn Off All Live Activities**) |
+| **Menu Bar Icon** (standalone icon) | After the pill ends or is turned off | Hide automatically (**Auto-Hide Menu Bar Icon**) |
 
-```bash
-defaults write com.apple.liveactivitiesd AppAuthorizationRecords -dict-add com.apple.accessibility.AXVisualSupportAgent -int 0
-```
+### Live Activities
 
-> **Note:** This disables `AXVisualSupportAgent` Live Activities for **all** apps (including untrusted ones) and may require logging out or restarting to take effect.
+No Control Center access is needed. On the first change, select `com.apple.universalaccess.plist` and click **Allow Access**.
 
-## Updates
+- **Per app (recommended):** Click **Manage Apps…** and turn off the switch for trusted apps. New apps stay enabled by default.
+- **All apps:** Enable **Turn Off All Live Activities** to cover current and future apps (keep QuietAX running to catch new ones). Turning it off—or clicking **Use Per-App Settings**—restores only what the global switch hid.
 
-QuietAX checks for updates daily by default. Click **Check for Updates…** at the bottom of the window to check manually, or open the gear menu (**Update Settings**) to turn off automatic checks or enable **Automatically Download and Install Updates** (off by default).
+> **Warning:** Hiding Live Activities for all apps also hides alerts from **untrusted apps**. Combined with hiding the menu bar icon, you may see no warning at all.
 
-The Homebrew cask is marked as self-updating (`auto_updates true`), so `brew upgrade` skips it by default. If you prefer managing updates with Homebrew, turn off automatic checks and run `brew upgrade --cask maxchang3/tap/quietax`.
+### 3. Background Mode & Updates
+
+- **Background mode:** With either switch enabled, closing the window keeps QuietAX running in the background. Double-click **QuietAX.app** to reopen the window, and enable **Launch at Login** if you want it to start automatically.
+- **Updates:** QuietAX checks for updates daily by default. Click **Check for Updates…** at the bottom of the window to check manually, or open the gear menu (**Update Settings**) to adjust automatic checks and installs. Because the Homebrew cask sets `auto_updates true`, `brew upgrade` skips it by default; if you prefer Homebrew updates, turn off automatic checks and run `brew upgrade --cask maxchang3/tap/quietax`.
+
+### Background, Updates & Language
+
+- **Background mode:** With either switch on, closing the window keeps QuietAX running in the background. Reopen it from **QuietAX.app**, and enable **Launch at Login** if desired.
+- **Updates:** Checks daily by default via Sparkle. Use the refresh button next to the version or **QuietAX → Check for Updates…** (automatic check/install toggles live in the **QuietAX** menu). Because the cask sets `auto_updates true`, `brew upgrade` skips it—disable automatic checks and run `brew upgrade --cask maxchang3/tap/quietax` if you prefer Homebrew.
+- **Language:** Change the UI language anytime in **QuietAX → Settings…** (`⌘,`). Defaults to **Follow System** and applies immediately.
+
+## Troubleshooting
+
+Open **Still Visible?** in the main window and match what you see:
+
+- **Numbered pill:** Check **Manage Apps…** to verify which apps still allow alerts, then give macOS a moment to refresh.
+- **Standalone icon:** Click **Hide Icon Once**. If it stays visible, choose **Still Visible? → Restart Menu Bar…** (`MenuBarAgent` restarts briefly—QuietAX never does this automatically, and it won’t hide Live Activities), then click **Hide Icon Once** again.
+- **Diagnostics:** Choose **Still Visible? → Copy Diagnostics** to copy settings and the last operation (no app lists or file paths).
+- **Before uninstalling:** Turn off switches or restore per-app settings for any changes you want to undo.
 
 ## How It Works
 
-macOS displays the "System & App Protection Override" menu bar icon via the system agent `com.apple.accessibility.AXVisualSupportAgent`. QuietAX reads and writes the following preferences via `CFPreferences` to hide and restore the icon automatically:
+macOS drives both indicators through `com.apple.accessibility.AXVisualSupportAgent`.
 
-### 1. Hiding & Restoring the Menu Bar Icon
+1. **Live Activities:** Watches `DisplayInUseState` in `com.apple.universalaccess.plist`, updates each client via the private `libAccessibility` function `_AXAPIUsageSetLiveActivityHiddenForClient`, and verifies `APIUsageLiveActivityHiddenClients` in a separate `defaults` process. With global hiding on, QuietAX also rechecks on unlock.
+2. **Menu Bar Icon:** Writes `NSStatusItem VisibleCC Item-0 = false` (`CurrentHost`, resetting `AnyHost` from `true → false` on hide) and toggles `isAllowed` in `trackedApplications` inside `~/Library/Group Containers/group.com.apple.controlcenter/Library/Preferences/group.com.apple.controlcenter.plist`. Because macOS ignores an already-`false` `isAllowed` when recreating the item, QuietAX performs a **`true → false` transition** after recreation. Turning auto-hide off sets `isAllowed = true`.
+3. **Auto-Hide Triggers:** Pre-arms `isAllowed = true` on lock, then waits up to 1.5s after unlock for `AnyHost` to flip `true` and the lock screen to clear before writing `false`. Also reacts to wake, session activation, Darwin notifications, preference FSEvents, and `MenuBarAgent` / `AXVisualSupportAgent` launches.
 
-- **Agent preferences** — QuietAX sets `NSStatusItem VisibleCC Item-0` to `false` in `CurrentHost`. When the agent recreates the icon, it writes `true` to the same key in `AnyHost`. QuietAX resets that signal to `false` when hiding and leaves a missing key absent. Turning off auto-hide removes the current host override and the `false` marker in `AnyHost`.
-- **Control Center Configuration**: Reads and writes `trackedApplications` in `~/Library/Group Containers/group.com.apple.controlcenter/Library/Preferences/group.com.apple.controlcenter.plist`.
-  - **Hiding:** Whenever `AXVisualSupportAgent` recreates its status item, macOS displays the icon again even if `isAllowed` is already `false`. Therefore, **QuietAX must wait until the icon appears and perform a `true → false` transition on `isAllowed`** for hiding to take effect.
-  - **Restoring:** When the hide toggle is turned off, setting `isAllowed` back to `true` immediately brings the icon back.
+> **Known Limitation:** Hiding occurs after macOS recreates the icon rather than before rendering, so a brief flash can still happen.
 
-### 2. Auto-Hiding After Unlock & Icon Re-Creation
+## Development
 
-- **Lock and wake** — On lock, QuietAX sets `isAllowed` to `true` in advance. After unlock, it checks for up to 1.5 seconds for `AnyHost` to become `true` and the lock screen to disappear before writing `false` to the allowlist. It also checks when the Mac or display wakes or the session becomes active. A locked session waits for unlock.
-- **While in use** — Darwin notifications, FSEvents for the agent's preferences, and launches of `MenuBarAgent` or `AXVisualSupportAgent` trigger checks. Each new `true` signal can trigger a hide without a cooldown. The preference signals recreation but cannot confirm what is visible on screen.
-
-> **Known Limitation:** Because the write must happen after the icon is recreated rather than intercepting it before rendering, the icon will still **appear briefly before disappearing** under certain conditions.
-
-## Development & Build
-
-Requirements: macOS 27.3+, Xcode, and [XcodeGen](https://github.com/yonaskolb/XcodeGen) (`brew install xcodegen`).
+Requires macOS 27.3+, Xcode, and [XcodeGen](https://github.com/yonaskolb/XcodeGen) (`brew install xcodegen`).
 
 ```bash
 # Generate the Xcode project from project.yml
@@ -99,4 +101,4 @@ xcodebuild build \
 
 ## Acknowledgments
 
-- The `trackedApplications` / `isAllowed` mechanism comes from [this Reddit comment](https://www.reddit.com/r/MacOS/s/d8dqqpZtZF) by [u/NotProtonMac](https://www.reddit.com/user/NotProtonMac/) (which also credits an earlier finding by [u/JBMLHHT](https://www.reddit.com/user/JBMLHHT/)).
+- The `trackedApplications` / `isAllowed` mechanism is based on [this Reddit comment](https://www.reddit.com/r/MacOS/s/d8dqqpZtZF) by [u/NotProtonMac](https://www.reddit.com/user/NotProtonMac/) (crediting an earlier finding by [u/JBMLHHT](https://www.reddit.com/user/JBMLHHT/)).

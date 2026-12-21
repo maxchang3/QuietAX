@@ -1,17 +1,17 @@
 <div align="center">
   <img src="./assets/banner.svg" alt="QuietAX 横幅" width="100%">
   <h1>QuietAX</h1>
-  <p>自动隐藏 macOS 菜单栏中的「系统与 App 保护覆盖」图标。</p>
+  <p>隐藏 macOS 菜单栏中的「系统与 App 保护覆盖」实时活动和图标。</p>
   <p>
     <a href="README.md">English</a> · 简体中文 · <a href="README.ja.md">日本語</a>
   </p>
 </div>
 
-> **macOS 27.3 新增了这个图标。** 希望苹果尽快提供系统级的关闭选项，现在的设计实在太蠢了。
-> 
-> **TL;DR**：这并非完美的方案，但目前尚未找到更好的办法。核心思路是先让图标进入可隐藏状态，并在解锁或系统重新显示它的瞬间尽快将其隐藏——不过偶尔仍可能会短暂闪现一下。
+> **macOS 27.3 新增了这套提示。** 希望苹果尽快提供系统级开关，现在的设计实在太蠢了。
+>
+> QuietAX 是目前最实用的权宜方案：支持按应用（或一键全部）隐藏带数字的实时活动胶囊，并在系统重新显示单独的菜单栏图标时尽快将其自动隐藏。由于图标只能在系统重建后隐藏，偶尔仍可能会短暂闪现一下。
 
-## 安装与授权
+## 安装
 
 通过 Homebrew 安装：
 
@@ -27,53 +27,60 @@ brew install --cask maxchang3/tap/quietax
 - 前往「系统设置 → 隐私与安全性」，点按「仍要打开」
 - 在终端执行：`xattr -dr com.apple.quarantine /Applications/QuietAX.app`
 
-如果 QuietAX 提示需要访问控制中心设置，点按「选择文件夹…」，在弹出的窗口中直接点按「允许访问」即可。
+任选以下一种方式：
+- 在访达中右键 **QuietAX.app** →「打开」→「打开」
+- 前往「系统设置 → 隐私与安全性」→「仍要打开」
+- 终端执行：`xattr -dr com.apple.quarantine /Applications/QuietAX.app`
 
-## 图标仍然可见怎么办？
+</details>
 
-1. 先点按 **「隐藏一次」**。
-2. 若仍无效，点按 **「图标仍可见？」→「重启菜单栏」**。这会重启当前用户的 `MenuBarAgent`（菜单栏图标会短暂消失），恢复后再次点按 **「隐藏一次」** 即可。
+## 使用方法
 
-**诊断信息：** 点按 **「图标仍可见？」→「复制诊断信息」** 可将设置状态与最近一次操作结果复制到剪贴板（不含应用列表或文件路径）。图标状态仅在复制时检查，现有权限无法确认时显示 `unknown`。
+当应用使用 **「系统与 App 保护覆盖」** 权限时，macOS 可能在菜单栏显示两种独立提示。隐藏提示不会影响应用的任何权限。
 
-*注：QuietAX 不会自动重启菜单栏，且此操作无法隐藏蓝色实时活动。*
+| 提示样式 | 出现时机 | QuietAX 处理方式 |
+| :--- | :--- | :--- |
+| **实时活动**（带数字的胶囊） | 应用正在使用该权限时 | 按应用关闭（**「按应用管理…」**）或一键关闭（**「关闭全部实时活动」**） |
+| **菜单栏图标**（不带数字的小图标） | 胶囊关闭或结束后残留显示 | 自动隐藏（**「自动隐藏菜单栏图标」**） |
 
-## 使用说明
+### 实时活动
 
-- **后台运行与恢复**：开启自动隐藏后，关闭窗口会转入后台运行，再次双击 **QuietAX.app** 即可重新打开界面；关闭主开关会立即恢复显示菜单栏图标。
-- **与实时活动的关系**：QuietAX 仅隐藏菜单栏图标，不会改动实时活动（蓝色药丸）；只有当实时活动关闭或结束后，系统才会显示菜单栏图标。如需同时隐藏蓝色药丸，建议在系统设置中按需为信任的应用关闭实时活动。
+无需授权控制中心文件夹。首次修改时，在文件窗口中选择 `com.apple.universalaccess.plist` 并点按 **「允许访问」** 即可。
 
-若希望全局禁用 `AXVisualSupportAgent` 的实时活动，可在终端执行：
+- **按应用设置（推荐）**：点按 **「按应用管理…」**，关闭信任应用的开关即可隐藏其胶囊。新应用默认开启显示。
+- **全部关闭**：开启 **「关闭全部实时活动」**，覆盖当前及之后新增的应用（请保持 QuietAX 运行以处理新应用）。关闭全局开关或点按 **「恢复按应用设置」** 只会恢复全局开关隐藏的项目。
 
-```bash
-defaults write com.apple.liveactivitiesd AppAuthorizationRecords -dict-add com.apple.accessibility.AXVisualSupportAgent -int 0
-```
+> **注意**：全部关闭会同时隐藏**未信任应用**的实时活动提示；若同时隐藏菜单栏图标，你可能看不到任何提示。
 
-> **注意**：此命令会禁用**所有**应用（含非信任应用）触发的该类实时活动，且可能需要注销或重启后生效。
+### 3. 后台运行与更新
 
-## 更新
+- **后台运行**：开启任一开关后，关闭窗口会自动转入后台运行。再次双击 **QuietAX.app** 可重新打开窗口；勾选 **「登录时自动启动」** 可随系统启动。
+- **更新**：默认每天自动检查更新。点按窗口底部的 **「检查更新…」** 可立即检查，点按右侧齿轮按钮（**「更新设置」**）可调整自动检查与自动安装。由于 Homebrew Cask 已标记为自更新（`auto_updates true`），`brew upgrade` 默认会跳过；若习惯用 Homebrew 升级，可关闭自动检查并运行 `brew upgrade --cask maxchang3/tap/quietax`。
 
-默认每天检查一次更新。点按窗口底部的 **「检查更新…」** 可立即检查；点按右侧的齿轮按钮（**「更新设置」**）可关闭自动检查，或开启 **「自动下载并安装更新」**（默认关闭）。
+### 后台运行、更新与语言
 
-Homebrew Cask 已标记为应用内自更新（`auto_updates true`），`brew upgrade` 默认会跳过。如果更习惯用 Homebrew 管理更新，可关闭自动检查，使用 `brew upgrade --cask maxchang3/tap/quietax` 升级。
+- **后台运行**：开启任一开关后，关闭窗口会自动转入后台。再次双击 **QuietAX.app** 可重新打开窗口，需要随系统启动可勾选 **「登录时自动启动」**。
+- **更新**：默认每天自动检查更新。点按版本号旁的刷新图标或选择 **「QuietAX」→「检查更新…」** 可手动检查，自动检查与安装也在 **「QuietAX」** 菜单中设置。因 Cask 标记了 `auto_updates true`，`brew upgrade` 默认跳过；若偏好 Homebrew 升级，请关闭自动检查并运行 `brew upgrade --cask maxchang3/tap/quietax`。
+- **语言**：在 **「QuietAX」→「设置…」**（`⌘,`）中随时切换界面语言，默认跟随系统并即时生效。
+
+## 常见问题
+
+点按主窗口左下角的 **「提示还在？」**，对照菜单栏样式处理：
+
+- **数字胶囊仍在**：打开 **「按应用管理…」** 确认哪些应用仍允许显示，修改后稍等片刻让系统刷新。
+- **小图标仍在**：先点 **「隐藏一次图标」**；若无效，选择 **「提示还在？」→「重启菜单栏…」**（会短暂重启 `MenuBarAgent`，QuietAX 不会自动执行，且无法隐藏实时活动），恢复后再点一次 **「隐藏一次图标」**。
+- **诊断信息**：选择 **「提示还在？」→「复制诊断信息」** 可复制设置与最近一次操作结果（不含应用列表与文件路径）。
+- **卸载前**：如需恢复原有提示，请在卸载前关闭对应开关或恢复按应用设置。
 
 ## 实现原理
 
-macOS 通过系统代理进程 `com.apple.accessibility.AXVisualSupportAgent` 在菜单栏显示「系统与App保护覆盖」图标。QuietAX 基于 `CFPreferences` 读写以下偏好设置，实现图标的自动隐藏与恢复：
+macOS 通过系统代理进程 `com.apple.accessibility.AXVisualSupportAgent` 控制上述两种提示。
 
-### 1. 隐藏与恢复菜单栏图标
+1. **实时活动**：监听 `com.apple.universalaccess.plist` 中的 `DisplayInUseState`，通过 `libAccessibility` 私有函数 `_AXAPIUsageSetLiveActivityHiddenForClient` 逐个更新并通知系统，再用独立 `defaults` 进程校验 `APIUsageLiveActivityHiddenClients`。全局隐藏开启时，解锁后也会重新核对并请求刷新。
+2. **菜单栏图标**：在 `CurrentHost` 写入 `NSStatusItem VisibleCC Item-0 = false`（隐藏时将系统写回 `AnyHost` 的 `true` 重置为 `false`），并读写 `~/Library/Group Containers/group.com.apple.controlcenter/Library/Preferences/group.com.apple.controlcenter.plist` 中的 `trackedApplications`。由于系统重建状态项时会忽略本就为 `false` 的 `isAllowed`，QuietAX 必须在图标出现后执行一次 **`true → false` 切换**；关闭自动隐藏时设回 `true` 即可恢复。
+3. **自动触发机制**：锁屏时预先将 `isAllowed` 设为 `true`，解锁后在最长 1.5 秒内等待 `AnyHost` 变为 `true` 且锁屏退场后再写入 `false`。同时监听唤醒、会话激活、Darwin 通知、偏好文件 `FSEvents` 及 `MenuBarAgent` / `AXVisualSupportAgent` 启动事件。
 
-- **代理偏好**：QuietAX 在 `CurrentHost` 域将 `NSStatusItem VisibleCC Item-0` 设为 `false`。系统重建图标时会把同名的 `AnyHost` 值写回 `true`。QuietAX 在隐藏时将这一信号重置为 `false`，键不存在时不创建它。关闭自动隐藏时移除本机覆盖项和 `AnyHost` 中的 `false` 标记。
-- **修改控制中心配置**：读写 `~/Library/Group Containers/group.com.apple.controlcenter/Library/Preferences/group.com.apple.controlcenter.plist` 中的 `trackedApplications` 字段。
-  - **隐藏逻辑**：每当 `AXVisualSupportAgent` 重建状态项时，即便 `isAllowed` 仍为 `false`，系统依然会重新显示该图标。因此**必须等图标出现后，对 `isAllowed` 执行一次 `true → false` 的状态切换**，隐藏才会生效。
-  - **恢复逻辑**：关闭隐藏开关时，只需将 `isAllowed` 设回 `true` 即可立即恢复显示。
-
-### 2. 解锁及图标重建后的自动隐藏
-
-- **锁屏和唤醒**：锁屏时预先将 `isAllowed` 设为 `true`。解锁后，在最长 1.5 秒的观察期内，等 `AnyHost` 变为 `true` 且锁屏界面退场后，再写入 `false` 隐藏图标。系统或显示器从休眠中唤醒、会话重新激活时也会检查，仍处于锁屏状态时则等待解锁。
-- **日常使用**：Darwin 通知、代理偏好文件的 `FSEvents` 以及 `MenuBarAgent` 或 `AXVisualSupportAgent` 的启动事件会触发检查。只有系统重新写入 `true` 才会再次隐藏，无需固定冷却时间。偏好值只能说明状态项发生了变化，无法确认屏幕上的实际显示结果。
-
-> **已知限制**：由于写入操作必须在图标重建后触发，无法在渲染前拦截，因此图标在特定时机下仍会**短暂出现后再消失**。
+> **已知限制**：隐藏必须在图标重建后触发，无法在渲染前拦截，因此特定时机下仍可能**短暂闪现**。
 
 ## 开发与编译
 

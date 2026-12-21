@@ -149,9 +149,7 @@ final class SystemStatusItemObserver: StatusItemObserving {
     "com.apple.accessibility.api-usage.live-activity-hidden-clients.changed"
   static let eventTapAddedNotification = "com.apple.coregraphics.eventTapAdded"
 
-  private let preferencesDirectory: String
-  private let targetFilePath: String
-  private var stream: FSEventStreamRef?
+  private let fileObserver: PreferencesFileObserver
   private var handler: ((StatusItemEvent) -> Void)?
   private var observingDarwin = false
   private var applicationsObservation: NSKeyValueObservation?
@@ -160,11 +158,9 @@ final class SystemStatusItemObserver: StatusItemObserving {
     preferencesDirectory: String = NSHomeDirectory() + "/Library/Preferences",
     targetFileName: String = agentID + ".plist"
   ) {
-    let dirURL = URL(fileURLWithPath: preferencesDirectory, isDirectory: true)
-      .resolvingSymlinksInPath()
-      .standardizedFileURL
-    self.preferencesDirectory = dirURL.path
-    self.targetFilePath = dirURL.appendingPathComponent(targetFileName, isDirectory: false).path
+    fileObserver = PreferencesFileObserver(
+      file: URL(fileURLWithPath: preferencesDirectory, isDirectory: true)
+        .appendingPathComponent(targetFileName))
   }
 
   deinit {
@@ -185,12 +181,12 @@ final class SystemStatusItemObserver: StatusItemObserving {
       self?.handler?(.agentLaunched)
     }
     startDarwinNotifications()
-    startFSEvents()
+    fileObserver.start { [weak self] in self?.handler?(.preferencesChanged) }
   }
 
   func stop() {
     applicationsObservation = nil
-    stopFSEvents()
+    fileObserver.stop()
     stopDarwinNotifications()
     handler = nil
   }
@@ -237,8 +233,26 @@ final class SystemStatusItemObserver: StatusItemObserving {
     CFNotificationCenterRemoveObserver(center, observer, nil, nil)
     observingDarwin = false
   }
+}
 
-  private func startFSEvents() {
+final class PreferencesFileObserver {
+  private let preferencesDirectory: String
+  private let targetFilePath: String
+  private var stream: FSEventStreamRef?
+  private var handler: (() -> Void)?
+  var isRunning: Bool { stream != nil }
+
+  init(file: URL) {
+    let directory = file.deletingLastPathComponent().resolvingSymlinksInPath().standardizedFileURL
+    preferencesDirectory = directory.path
+    targetFilePath = directory.appendingPathComponent(file.lastPathComponent).path
+  }
+
+  deinit { stop() }
+
+  func start(handler: @escaping () -> Void) {
+    stop()
+    self.handler = handler
     var context = FSEventStreamContext(
       version: 0,
       info: Unmanaged.passUnretained(self).toOpaque(),
@@ -247,7 +261,7 @@ final class SystemStatusItemObserver: StatusItemObserving {
       copyDescription: nil)
     let callback: FSEventStreamCallback = { _, info, numEvents, eventPaths, _, _ in
       guard let info, numEvents > 0 else { return }
-      let instance = Unmanaged<SystemStatusItemObserver>.fromOpaque(info).takeUnretainedValue()
+      let instance = Unmanaged<PreferencesFileObserver>.fromOpaque(info).takeUnretainedValue()
       let paths =
         Unmanaged<CFArray>.fromOpaque(eventPaths).takeUnretainedValue() as? [String] ?? []
       let matched = paths.contains { path in
@@ -255,7 +269,7 @@ final class SystemStatusItemObserver: StatusItemObserving {
           == instance.targetFilePath
       }
       if matched {
-        instance.handler?(.preferencesChanged)
+        instance.handler?()
       }
     }
     let flags = FSEventStreamCreateFlags(
@@ -281,7 +295,8 @@ final class SystemStatusItemObserver: StatusItemObserving {
     }
   }
 
-  private func stopFSEvents() {
+  func stop() {
+    handler = nil
     guard let stream else { return }
     FSEventStreamStop(stream)
     FSEventStreamInvalidate(stream)

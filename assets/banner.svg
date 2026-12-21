@@ -1,1 +1,83 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="2160" height="480" xmlns:v="https://vecta.io/nano"><style><![CDATA[.B{fill:#fff}.C{font-family:-apple-system,BlinkMacSystemFont,Helvetica Neue,Segoe UI,Arial,sans-serif}.D{stroke:#fff}.E{stroke-linecap:round}.F{stroke-linejoin:round}.G{text-anchor:end}.H{font-weight:600}]]></style><defs><linearGradient id="A" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#f4f8f6"/><stop offset=".53" stop-color="#edf7f4"/><stop offset="1" stop-color="#d5f3ef"/></linearGradient><linearGradient id="B" x1=".81" y1="0" x2=".18" y2="1"><stop offset="0" stop-color="#0aa89f"/><stop offset=".47" stop-color="#0a7b83"/><stop offset="1" stop-color="#102e51"/></linearGradient><linearGradient id="C" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#3c6194"/><stop offset="1" stop-color="#386995"/></linearGradient><g id="D"><path d="M3 12L25 1q3-1.5 6 0l22 11q4 2 0 4L31 27q-3 1.5-6 0L3 16q-4-2 0-4z" class="B"/><g class="F"><path d="M3 24l22 11q3 1.5 6 0l22-11M3 34l22 11q3 1.5 6 0l22-11" fill="none" stroke-width="6" class="D E"/><path d="M29 19v33l9-8 6 11 6-3-6-11 12-1z" stroke="#3c6194" stroke-width="2.8" paint-order="stroke fill" class="B"/></g></g><g id="E" fill="none" stroke-width="7" class="D E"><path d="M4 19q26-25 52 0m-42.5 9q16.5-15.5 33 0M23 37q7-7 14 0"/><circle cx="30" cy="45" r="3.8" stroke="none" class="B"/></g><g id="F"><rect x="1" y="5" width="74" height="41" rx="12" fill="none" stroke-width="4" class="D"/><g class="B"><rect x="7.5" y="11.5" width="61" height="28" rx="6.5"/><rect x="80" y="18" width="5" height="15" rx="2.5" opacity=".68"/></g></g><g id="G"><use href="#E" x="403" y="24"/><use href="#F" x="530" y="24"/><text x="776" y="63" font-size="42" class="B C G H">9:41</text></g></defs><path fill="url(#A)" d="M0 0h2160v480H0z"/><g transform="matrix(.84 0 0 .84 172.8 38.4)"><g transform="translate(98 97)"><rect width="274" height="274" rx="58" fill="url(#B)"/><rect x="45" y="73" width="184" height="37" rx="17.5" class="B"/><g fill="#087f8a"><circle cx="179" cy="91.5" r="8"/><circle cx="205" cy="91.5" r="8"/></g><path d="M91 154l46 41 46-41" fill="none" stroke-width="22" class="D E F"/><g fill="#202326" class="C"><text x="316" y="122" font-size="132" font-weight="700" letter-spacing="-4.5">QuietAX</text><text x="324" y="204" font-size="45"><tspan x="324">Hide the System &amp; App</tspan><tspan x="324" dy="56">Protection Override icon.</tspan></text></g></g><g transform="translate(1063 87)"><text x="166" y="63" font-size="44" fill="#22292c" class="C G H">Before</text><g transform="translate(197)"><rect width="816" height="96" rx="31" fill="url(#C)"/><use href="#D" x="273" y="20"/><use href="#G"/></g><path d="M588 125v47m-20-20 20 20 20-20" stroke="#58b7b5" stroke-width="9" fill="none" class="E F"/><g transform="translate(0 200)"><text x="166" y="63" font-size="44" fill="#22292c" class="C G H">After</text><g transform="translate(197)"><rect width="816" height="96" rx="31" fill="url(#C)"/><use href="#G"/></g></g></g></g></svg>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"
+     width="2160" height="480" viewBox="0 0 2160 480" role="img" aria-labelledby="title description">
+  <title id="title">QuietAX</title>
+  <desc id="description">QuietAX manages the System &amp; App Protection Override Live Activity per app and can automatically hide the standalone menu bar icon. Three menu bars show the numbered pill, the icon alone, and the result with both hidden.</desc>
+
+  <defs>
+    <linearGradient id="background">
+      <stop stop-color="#f4f8f6"/>
+      <stop offset=".53" stop-color="#edf7f4"/>
+      <stop offset="1" stop-color="#d5f3ef"/>
+    </linearGradient>
+    <linearGradient id="logo" x1=".81" y1="0" x2=".18" y2="1">
+      <stop stop-color="#0aa89f"/>
+      <stop offset=".47" stop-color="#0a7b83"/>
+      <stop offset="1" stop-color="#102e51"/>
+    </linearGradient>
+    <linearGradient id="menu">
+      <stop stop-color="#3c6194"/>
+      <stop offset="1" stop-color="#386995"/>
+    </linearGradient>
+
+    <!-- The same layered cursor in both forms of the indicator. -->
+    <g id="protection" fill="currentColor">
+      <path d="M3 12 25 1q3-1.5 6 0l22 11q4 2 0 4L31 27q-3 1.5-6 0L3 16q-4-2 0-4Z"/>
+      <path d="M3 24 23 34M3 34 23 44" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round"/>
+      <path d="M29 19v33l9-8 6 11 6-3-6-11 12-1Z"/>
+    </g>
+    <g id="menu-bar" fill="#fff">
+      <rect width="630" height="96" rx="28" fill="url(#menu)"/>
+      <g transform="translate(228 22)">
+        <path d="M4 19q26-25 52 0m-42.5 9q16.5-15.5 33 0M23 37q7-7 14 0"
+              fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round"/>
+        <circle cx="30" cy="45" r="3.8"/>
+      </g>
+      <g transform="translate(350 23)">
+        <rect x="1" y="5" width="74" height="41" rx="12" fill="none" stroke="#fff" stroke-width="4"/>
+        <rect x="7.5" y="11.5" width="61" height="28" rx="6.5"/>
+        <rect x="80" y="18" width="5" height="15" rx="2.5" opacity=".68"/>
+      </g>
+      <text x="586" y="63" font-size="42" text-anchor="end">9:41</text>
+    </g>
+  </defs>
+
+  <rect width="2160" height="480" fill="url(#background)"/>
+  <g font-family="-apple-system, BlinkMacSystemFont, Helvetica Neue, Segoe UI, Arial, sans-serif" fill="#202326">
+    <g transform="translate(140 115) scale(.91)">
+      <rect width="274" height="274" rx="58" fill="url(#logo)"/>
+      <rect x="45" y="73" width="184" height="37" rx="17.5" fill="#fff"/>
+      <g fill="#087f8a">
+        <circle cx="179" cy="91.5" r="8"/>
+        <circle cx="205" cy="91.5" r="8"/>
+      </g>
+      <path d="M91 154l46 41 46-41" fill="none" stroke="#fff" stroke-width="22"
+            stroke-linecap="round" stroke-linejoin="round"/>
+      <text x="316" y="122" font-size="132" font-weight="700" letter-spacing="-4.5">QuietAX</text>
+      <text font-size="41">
+        <tspan x="321" y="203">Manage System &amp; App</tspan>
+        <tspan x="321" dy="54">Protection Override indicators.</tspan>
+      </text>
+    </g>
+
+    <g transform="translate(1390 60)" font-size="40" font-weight="600" text-anchor="end">
+      <text x="-34" y="62">Live Activity</text>
+      <use xlink:href="#menu-bar"/>
+      <g transform="translate(34 12)">
+        <rect width="148" height="72" rx="36" fill="#141e36"/>
+        <use xlink:href="#protection" transform="translate(24 14) scale(.8)" color="#0a91ff"/>
+        <text x="109" y="52" text-anchor="middle" font-size="46" font-weight="700" fill="#fff">5</text>
+      </g>
+
+      <g transform="translate(0 132)">
+        <text x="-34" y="62">Menu Bar Icon</text>
+        <use xlink:href="#menu-bar"/>
+        <use xlink:href="#protection" x="80" y="20" color="#fff"/>
+      </g>
+
+      <g transform="translate(0 264)">
+        <text x="-34" y="62" fill="#087674">Both Hidden</text>
+        <use xlink:href="#menu-bar"/>
+      </g>
+    </g>
+  </g>
+</svg>
