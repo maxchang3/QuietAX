@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.2](https://github.com/maxchang3/QuietAX/compare/v0.3.1...v0.3.2) (2026-12-21)
+
+
+### Bug Fixes
+
+* **ui:** avoid constraint update loop when panel height changes ([a814005](https://github.com/maxchang3/QuietAX/commit/a814005ac0fbd5f0898cb074aa0a2636b4800a5b))
+
 ## [0.3.1](https://github.com/maxchang3/QuietAX/compare/v0.3.0...v0.3.1) (2026-12-21)
 
 
