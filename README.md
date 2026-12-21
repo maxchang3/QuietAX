@@ -11,6 +11,27 @@
 >
 > QuietAX is a pragmatic workaround: it manages the Live Activity pill per app (or globally) and hides the standalone menu bar icon as soon as macOS resurfaces it. Because the icon can only be hidden after macOS recreates it, you may still see an occasional brief flash.
 
+<table align="center">
+  <tr>
+    <th width="50%">Main Window</th>
+    <th width="50%">Getting Started</th>
+  </tr>
+  <tr>
+    <td align="center" valign="middle">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="./assets/screenshots/en/main-dark.png">
+        <img src="./assets/screenshots/en/main-light.png" alt="QuietAX controls for Live Activities and the menu bar icon" width="380">
+      </picture>
+    </td>
+    <td align="center" valign="middle">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="./assets/screenshots/en/guide-dark.png">
+        <img src="./assets/screenshots/en/guide-light.png" alt="First-launch guide to the numbered Live Activity pill and the standalone icon" width="380">
+      </picture>
+    </td>
+  </tr>
+</table>
+
 ## Install
 
 ```bash
@@ -46,6 +67,13 @@ No Control Center access is needed. On the first change, select `com.apple.unive
 - **All apps:** Enable **Turn Off All Live Activities** to cover current and future apps (keep QuietAX running to catch new ones). Turning it off—or clicking **Use Per-App Settings**—restores only what the global switch hid.
 
 > **Warning:** Hiding Live Activities for all apps also hides alerts from **untrusted apps**. Combined with hiding the menu bar icon, you may see no warning at all.
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="./assets/screenshots/en/apps-dark.png">
+    <img src="./assets/screenshots/en/apps-light.png" alt="Example per-app settings with Live Activities hidden for Shortcuts and shown for Terminal" width="380" align="middle">
+  </picture>
+</p>
 
 ### Menu Bar Icon
 

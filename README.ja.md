@@ -11,6 +11,27 @@
 >
 > QuietAX は現実的な回避策として、数字付きのライブアクティビティをアプリごと（または一括）に非表示にし、単独のメニューバーアイコンが再表示された際も自動で隠します。アイコンは macOS が再作成した後に隠す仕組みのため、タイミングによっては一瞬見えることがあります。
 
+<table align="center">
+  <tr>
+    <th width="50%">メイン画面</th>
+    <th width="50%">初回ガイド</th>
+  </tr>
+  <tr>
+    <td align="center" valign="middle">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="./assets/screenshots/ja/main-dark.png">
+        <img src="./assets/screenshots/ja/main-light.png" alt="ライブアクティビティとメニューバーアイコンを個別に設定できる QuietAX のメイン画面" width="380">
+      </picture>
+    </td>
+    <td align="center" valign="middle">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="./assets/screenshots/ja/guide-dark.png">
+        <img src="./assets/screenshots/ja/guide-light.png" alt="数字付きのカプセルと単独のアイコンの違いを説明する初回ガイド" width="380">
+      </picture>
+    </td>
+  </tr>
+</table>
+
 ## インストール
 
 ```bash
@@ -46,6 +67,13 @@ brew install --cask maxchang3/tap/quietax
 - **一括オフ**：**「すべてのライブアクティビティをオフ」** をオンにすると、現在および今後検出されるアプリを対象にします（新しいアプリにも対応するため起動したままにしてください）。オフにするか **「個別設定に戻す」** を選ぶと、一括設定で隠したものだけが元に戻ります。
 
 > **注意**：全アプリでオフにすると、**信頼していないアプリ**のライブアクティビティ通知も非表示になります。メニューバーアイコンも隠している場合、権限の使用に気づけないことがあります。
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="./assets/screenshots/ja/apps-dark.png">
+    <img src="./assets/screenshots/ja/apps-light.png" alt="アプリごとの設定例。ショートカットのライブアクティビティは非表示、ターミナルは表示" width="380" align="middle">
+  </picture>
+</p>
 
 ### メニューバーアイコン
 

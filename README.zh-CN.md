@@ -11,6 +11,27 @@
 >
 > QuietAX 是目前最实用的权宜方案：支持按应用（或一键全部）隐藏带数字的实时活动胶囊，并在系统重新显示单独的菜单栏图标时尽快将其自动隐藏。由于图标只能在系统重建后隐藏，偶尔仍可能会短暂闪现一下。
 
+<table align="center">
+  <tr>
+    <th width="50%">主窗口</th>
+    <th width="50%">首次引导</th>
+  </tr>
+  <tr>
+    <td align="center" valign="middle">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="./assets/screenshots/zh-Hans/main-dark.png">
+        <img src="./assets/screenshots/zh-Hans/main-light.png" alt="QuietAX 主窗口中分别控制实时活动和菜单栏图标的开关" width="380">
+      </picture>
+    </td>
+    <td align="center" valign="middle">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="./assets/screenshots/zh-Hans/guide-dark.png">
+        <img src="./assets/screenshots/zh-Hans/guide-light.png" alt="首次引导说明带数字的实时活动胶囊和单独的菜单栏图标有何区别" width="380">
+      </picture>
+    </td>
+  </tr>
+</table>
+
 ## 安装
 
 ```bash
@@ -46,6 +67,13 @@ brew install --cask maxchang3/tap/quietax
 - **全部关闭**：开启 **「关闭全部实时活动」**，覆盖当前及之后新增的应用（请保持 QuietAX 运行以处理新应用）。关闭全局开关或点按 **「恢复按应用设置」** 只会恢复全局开关隐藏的项目。
 
 > **注意**：全部关闭会同时隐藏**未信任应用**的实时活动提示；若同时隐藏菜单栏图标，你可能看不到任何提示。
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="./assets/screenshots/zh-Hans/apps-dark.png">
+    <img src="./assets/screenshots/zh-Hans/apps-light.png" alt="按应用管理示例，隐藏快捷指令的实时活动，保留终端的实时活动" width="380" align="middle">
+  </picture>
+</p>
 
 ### 菜单栏图标
 
