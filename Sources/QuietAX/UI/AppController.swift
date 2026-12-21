@@ -28,7 +28,7 @@ final class Controller: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMen
     #endif
     model.launch(atLogin: launchedAtLogin)
     let host = NSHostingController(rootView: Panel(model: model, updater: updates?.updater))
-    host.sizingOptions = [.preferredContentSize, .minSize, .maxSize, .intrinsicContentSize]
+    host.sizingOptions = [.preferredContentSize]
     window = NSWindow(contentViewController: host)
     window.title = "QuietAX"
     window.styleMask = [.titled, .closable, .miniaturizable]
