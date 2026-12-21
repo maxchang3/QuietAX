@@ -9,7 +9,8 @@ struct EngineTests {
       store.autosave = autosave
       let result = Engine(store).run(.hide(.unlock))
       #expect(result.ready && !result.failed)
-      #expect(store.allowedWrites.isEmpty && store.hostWrites.isEmpty && store.autosaveWrites.isEmpty)
+      #expect(
+        store.allowedWrites.isEmpty && store.hostWrites.isEmpty && store.autosaveWrites.isEmpty)
     }
   }
 
