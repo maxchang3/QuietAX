@@ -13,8 +13,6 @@
 
 ## インストール
 
-Homebrew でインストールする場合：
-
 ```bash
 brew install --cask maxchang3/tap/quietax
 ```
@@ -24,7 +22,10 @@ brew install --cask maxchang3/tap/quietax
 <details>
 <summary>初回起動：アプリを許可する</summary>
 
-## 使い方
+次のいずれかの方法で起動を許可します：
+- Finder で **QuietAX.app** を右クリック →「開く」→「開く」
+- 「システム設定」→「プライバシーとセキュリティ」→「このまま開く」
+- ターミナル：`xattr -dr com.apple.quarantine /Applications/QuietAX.app`
 
 </details>
 
@@ -46,10 +47,9 @@ brew install --cask maxchang3/tap/quietax
 
 > **注意**：全アプリでオフにすると、**信頼していないアプリ**のライブアクティビティ通知も非表示になります。メニューバーアイコンも隠している場合、権限の使用に気づけないことがあります。
 
-### 3. バックグラウンド動作とアップデート
+### メニューバーアイコン
 
-- **バックグラウンド動作**　どちらかのスイッチがオンのときは、ウインドウを閉じてもバックグラウンドで動作し続けます。**QuietAX.app** をダブルクリックすると再度ウインドウが開きます。必要に応じて **「ログイン時に起動」** を有効にしてください。
-- **アップデート**　初期設定では毎日アップデートを確認します。ウインドウ下部の **「アップデートを確認…」** から手動確認でき、隣の歯車ボタン（**「アップデート設定」**）から自動確認・自動インストールを設定できます。Homebrew Cask は `auto_updates true` のため通常の `brew upgrade` ではスキップされます。Homebrew で更新したい場合は自動確認をオフにし、`brew upgrade --cask maxchang3/tap/quietax` を実行してください。
+メインウインドウで **「アクセスを許可…」** をクリックし、開いた画面で **「アクセスを許可」** を選びます。許可後は **「メニューバーアイコンを自動で隠す」** により、ロック解除や復帰・再作成後も自動で非表示にします。オフにすると再表示されます。
 
 ### バックグラウンド動作・アップデート・言語
 
@@ -81,23 +81,12 @@ macOS はシステムエージェント `com.apple.accessibility.AXVisualSupport
 必要な環境：macOS 27.3 以降、Xcode、[XcodeGen](https://github.com/yonaskolb/XcodeGen)（`brew install xcodegen`）。
 
 ```bash
-# project.yml から Xcode プロジェクトを生成
 xcodegen generate
-
-# ユニットテストを実行
 xcodebuild test -project QuietAX.xcodeproj -scheme QuietAX -destination 'platform=macOS'
-
-# Release 版アプリをビルド（ad-hoc 署名、出力先は build/Build/Products/Release/QuietAX.app）
-xcodebuild build \
-  -project QuietAX.xcodeproj \
-  -scheme QuietAX \
-  -configuration Release \
-  -destination 'platform=macOS' \
-  -derivedDataPath build
+xcodebuild build -project QuietAX.xcodeproj -scheme QuietAX -configuration Release -destination 'platform=macOS' -derivedDataPath build
 ```
 
-- **Sparkle**　Xcode が Swift Package Manager 経由で自動的に解決します。Debug ビルドではアップデータは起動しません。
-- **リリース署名**　リリースワークフローは GitHub Actions のシークレット `SPARKLE_PRIVATE_KEY` を使って DMG と `appcast.xml` に署名します。対応する公開鍵は `Info.plist` の `SUPublicEDKey` と一致している必要があります。
+Sparkle は Swift Package Manager で自動解決されます（Debug ビルドでは無効）。リリースワークフローでは `Info.plist` の `SUPublicEDKey` に対応する `SPARKLE_PRIVATE_KEY` で DMG と `appcast.xml` に署名します。
 
 ## 謝辞
 

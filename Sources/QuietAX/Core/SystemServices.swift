@@ -4,9 +4,44 @@ import CoreGraphics
 import CoreServices
 import Foundation
 
+enum AppLanguage: String {
+  case system
+  case english = "en"
+  case simplifiedChinese = "zh-Hans"
+  case traditionalChinese = "zh-Hant"
+  case japanese = "ja"
+
+  private static let preferenceKey = "appLanguage"
+
+  static func selected(in defaults: UserDefaults = .standard) -> Self {
+    Self(rawValue: defaults.string(forKey: preferenceKey) ?? "") ?? .system
+  }
+
+  func save(in defaults: UserDefaults) {
+    if self == .system {
+      defaults.removeObject(forKey: Self.preferenceKey)
+    } else {
+      defaults.set(rawValue, forKey: Self.preferenceKey)
+    }
+  }
+
+  var identifier: String {
+    self == .system ? Bundle.main.preferredLocalizations.first ?? "en" : rawValue
+  }
+
+  var helpPage: String {
+    switch identifier {
+    case "ja": "README.ja.md"
+    case "zh-Hans", "zh-Hant": "README.zh-CN.md"
+    default: "README.md"
+    }
+  }
+}
+
 // swift-format-ignore: AlwaysUseLowerCamelCase
-func L(_ key: String.LocalizationValue) -> String {
-  String(localized: key)
+func L(_ key: String) -> String {
+  let language = Locale.Language(identifier: AppLanguage.selected().identifier)
+  return Bundle.main.localizedString(forKey: key, value: nil, table: nil, localizations: [language])
 }
 
 protocol LoginItemControlling: AnyObject {

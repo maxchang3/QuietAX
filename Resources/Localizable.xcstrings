@@ -226,6 +226,28 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
+            "value": "メニューバーアイコンを自動で隠す"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自动隐藏菜单栏图标"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自動隱藏選單列圖示"
+          }
+        }
+      }
+    },
+    "Automatically Check for Updates": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
             "value": "アップデートを自動的に確認"
           }
         },
@@ -239,28 +261,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "自動檢查更新"
-          }
-        }
-      }
-    },
-    "Automatically Download and Install Updates": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "アップデートを自動的にダウンロードしてインストール"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "自动下载并安装更新"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "自動下載並安裝更新"
           }
         }
       }
@@ -1035,6 +1035,28 @@
         }
       }
     },
+    "Follow System": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "システムに合わせる"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "跟随系统"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "跟隨系統"
+          }
+        }
+      }
+    },
     "Get Started": {
       "localizations": {
         "ja": {
@@ -1251,6 +1273,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "隱藏提示不會影響 App 權限。建議只對信任的 App 關閉提示。"
+          }
+        }
+      }
+    },
+    "Language": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "言語"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "语言"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "語言"
           }
         }
       }
@@ -1783,6 +1827,50 @@
         }
       }
     },
+    "Settings": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "設定"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "设置"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "設定"
+          }
+        }
+      }
+    },
+    "Settings…": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "設定…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "设置…"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "設定…"
+          }
+        }
+      }
+    },
     "Show All": {
       "localizations": {
         "ja": {
@@ -2219,28 +2307,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "無法辨識即時動態設定的格式。"
-          }
-        }
-      }
-    },
-    "Update Settings": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "アップデート設定"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "更新设置"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "更新設定"
           }
         }
       }

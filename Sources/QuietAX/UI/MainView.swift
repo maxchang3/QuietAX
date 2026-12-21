@@ -26,11 +26,11 @@ struct Panel: View {
       }
       .padding(20)
 
-      if let updater, !model.showingGuide {
+      if !model.installNeedsMove && !model.showingGuide {
         Divider()
-        UpdateControls(updater: updater)
+        PanelFooter(updater: updater, showGuide: model.showGuide)
           .padding(.horizontal, 20)
-          .padding(.vertical, 10)
+          .padding(.vertical, 6)
           .background(.quaternary.opacity(0.4))
       }
     }
@@ -42,6 +42,10 @@ struct Panel: View {
       case .help: IndicatorHelp(model: model) { dialog = .apps }
       }
     }
+    .sheet(isPresented: $model.showingSettings) {
+      LanguageSettings(model: model)
+    }
+    .environment(\.locale, Locale(identifier: model.language.identifier))
   }
 
   private func errorText(_ message: String) -> some View {
@@ -298,54 +302,70 @@ struct ActivityAppsView: View {
   }
 }
 
-private struct UpdateControls: View {
-  let updater: SPUUpdater
-  @State private var canCheck = false
-  @State private var checks = false
-  @State private var downloads = false
-
-  private var versionLabel: String {
-    guard
-      let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString")
-        as? String, !version.isEmpty
-    else { return "" }
-    return "v\(version)"
-  }
+struct LanguageSettings: View {
+  @ObservedObject var model: PanelModel
+  @Environment(\.dismiss) private var dismiss
 
   var body: some View {
-    HStack(spacing: 8) {
-      if !versionLabel.isEmpty {
-        Text(versionLabel)
-          .foregroundStyle(.secondary)
+    VStack(alignment: .leading, spacing: 20) {
+      Text("Settings").font(.headline)
+      Picker("Language", selection: Binding(get: { model.language }, set: model.setLanguage)) {
+        Text("Follow System").tag(AppLanguage.system)
+        Text(verbatim: "English").tag(AppLanguage.english)
+        Text(verbatim: "简体中文").tag(AppLanguage.simplifiedChinese)
+        Text(verbatim: "繁體中文").tag(AppLanguage.traditionalChinese)
+        Text(verbatim: "日本語").tag(AppLanguage.japanese)
+      }
+      .id(model.language)
+      HStack {
+        Spacer()
+        Button("Done") { dismiss() }.keyboardShortcut(.defaultAction)
+      }
+    }
+    .padding(20)
+    .frame(width: 320)
+    .environment(\.locale, Locale(identifier: model.language.identifier))
+  }
+}
+
+private struct PanelFooter: View {
+  let updater: SPUUpdater?
+  let showGuide: () -> Void
+  @State private var canCheck = false
+
+  var body: some View {
+    HStack(spacing: 5) {
+      if let updater {
+        Button {
+          updater.checkForUpdates()
+        } label: {
+          Image(systemName: "arrow.triangle.2.circlepath")
+            .frame(width: 24, height: 24)
+            .contentShape(Rectangle())
+        }
+        .help("Check for Updates…")
+        .accessibilityLabel("Check for Updates…")
+        .disabled(!canCheck)
+        .onReceive(updater.publisher(for: \.canCheckForUpdates)) { canCheck = $0 }
+      }
+      if let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString")
+        as? String, !version.isEmpty
+      {
+        Text(verbatim: "v\(version)")
+          .font(.callout)
           .monospacedDigit()
       }
-      Spacer(minLength: 8)
-      Button("Check for Updates…") { updater.checkForUpdates() }
-        .buttonStyle(.link)
-        .lineLimit(1)
-        .disabled(!canCheck)
-      Menu {
-        Toggle(
-          "Automatically Check for Updates",
-          isOn: Binding(get: { checks }, set: { updater.automaticallyChecksForUpdates = $0 }))
-        Toggle(
-          "Automatically Download and Install Updates",
-          isOn: Binding(get: { downloads }, set: { updater.automaticallyDownloadsUpdates = $0 })
-        )
-        .disabled(!checks)
-      } label: {
-        Label("Update Settings", systemImage: "gearshape")
-          .labelStyle(.iconOnly)
-          .foregroundStyle(.secondary)
+      Spacer()
+      Button(action: showGuide) {
+        Image(systemName: "questionmark.circle")
+          .frame(width: 24, height: 24)
+          .contentShape(Rectangle())
       }
-      .menuStyle(.borderlessButton)
-      .menuIndicator(.hidden)
-      .fixedSize()
-      .help("Update Settings")
+      .help("Menu Bar Guide")
+      .accessibilityLabel("Menu Bar Guide")
     }
-    .font(.callout)
-    .onReceive(updater.publisher(for: \.canCheckForUpdates)) { canCheck = $0 }
-    .onReceive(updater.publisher(for: \.automaticallyChecksForUpdates)) { checks = $0 }
-    .onReceive(updater.publisher(for: \.automaticallyDownloadsUpdates)) { downloads = $0 }
+    .font(.system(size: 15))
+    .foregroundStyle(.secondary)
+    .buttonStyle(.plain)
   }
 }

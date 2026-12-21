@@ -1,8 +1,25 @@
 import AppKit
 
 @MainActor
-enum MainMenu {
-  static func install(in app: NSApplication, recheck: Selector, guide: Selector, help: Selector) {
+protocol AppUpdater: AnyObject {
+  var canCheckForUpdates: Bool { get }
+  var automaticallyChecksForUpdates: Bool { get set }
+  var automaticallyDownloadsUpdates: Bool { get set }
+  var allowsAutomaticUpdates: Bool { get }
+  func checkForUpdates()
+}
+
+@MainActor
+final class MainMenu: NSObject, NSMenuItemValidation {
+  private let updater: AppUpdater?
+
+  init(updater: AppUpdater?) {
+    self.updater = updater
+  }
+
+  func install(
+    in app: NSApplication, settings: Selector, recheck: Selector, guide: Selector, help: Selector
+  ) {
     let main = NSMenu()
     func submenu(_ title: String) -> NSMenu {
       let menu = NSMenu(title: title)
@@ -16,6 +33,24 @@ enum MainMenu {
       action: #selector(NSApplication.orderFrontStandardAboutPanel(_:)),
       keyEquivalent: "")
     application.addItem(.separator())
+    application.addItem(withTitle: L("Settings…"), action: settings, keyEquivalent: ",").target =
+      app.delegate
+    application.addItem(.separator())
+    if updater != nil {
+      application.addItem(
+        withTitle: L("Check for Updates…"), action: #selector(checkForUpdates), keyEquivalent: ""
+      ).target = self
+      application.addItem(
+        withTitle: L("Automatically Check for Updates"), action: #selector(toggleAutomaticChecks),
+        keyEquivalent: ""
+      ).target = self
+      application.addItem(
+        withTitle: L("Automatically Download and Install Updates"),
+        action: #selector(toggleAutomaticDownloads), keyEquivalent: ""
+      ).target = self
+      application.addItem(.separator())
+    }
+
     let services = NSMenu(title: L("Services"))
     let servicesItem = application.addItem(
       withTitle: services.title, action: nil, keyEquivalent: "")
@@ -71,5 +106,35 @@ enum MainMenu {
     app.servicesMenu = services
     app.windowsMenu = window
     app.helpMenu = helpMenu
+  }
+
+  func validateMenuItem(_ item: NSMenuItem) -> Bool {
+    guard let updater else { return false }
+    switch item.action {
+    case #selector(checkForUpdates):
+      return updater.canCheckForUpdates
+    case #selector(toggleAutomaticChecks):
+      item.state = updater.automaticallyChecksForUpdates ? .on : .off
+      return true
+    case #selector(toggleAutomaticDownloads):
+      item.state = updater.automaticallyDownloadsUpdates ? .on : .off
+      return updater.allowsAutomaticUpdates
+    default:
+      return false
+    }
+  }
+
+  @objc private func checkForUpdates(_ sender: NSMenuItem) {
+    guard let updater, updater.canCheckForUpdates else { return }
+    updater.checkForUpdates()
+  }
+
+  @objc private func toggleAutomaticChecks(_ sender: NSMenuItem) {
+    updater?.automaticallyChecksForUpdates.toggle()
+  }
+
+  @objc private func toggleAutomaticDownloads(_ sender: NSMenuItem) {
+    guard let updater, updater.allowsAutomaticUpdates else { return }
+    updater.automaticallyDownloadsUpdates.toggle()
   }
 }

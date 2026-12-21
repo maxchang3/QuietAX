@@ -4,7 +4,17 @@ import Testing
 @MainActor
 @Suite("MainMenu")
 struct MainMenuTests {
-  private final class SpyDelegate: NSObject, NSApplicationDelegate {
+  private final class SpyDelegate: NSObject, NSApplicationDelegate, AppUpdater {
+    var canCheckForUpdates = true
+    var automaticallyChecksForUpdates = true
+    var automaticallyDownloadsUpdates = false
+    var allowsAutomaticUpdates: Bool { automaticallyChecksForUpdates }
+    var checkCount = 0
+    var settingsCount = 0
+
+    func checkForUpdates() { checkCount += 1 }
+    @objc func showSettings(_ sender: Any?) { settingsCount += 1 }
+
     var recheckCount = 0
     var helpCount = 0
     var guideCount = 0
@@ -31,8 +41,10 @@ struct MainMenuTests {
 
     let spy = SpyDelegate()
     app.delegate = spy
-    MainMenu.install(
-      in: app, recheck: #selector(SpyDelegate.recheck(_:)),
+    let menu = MainMenu(updater: spy)
+    menu.install(
+      in: app, settings: #selector(SpyDelegate.showSettings(_:)),
+      recheck: #selector(SpyDelegate.recheck(_:)),
       guide: #selector(SpyDelegate.showGuide(_:)), help: #selector(SpyDelegate.openHelp(_:)))
 
     let main = try #require(app.mainMenu)
@@ -48,6 +60,34 @@ struct MainMenuTests {
     #expect(app.servicesMenu != nil)
     #expect(app.windowsMenu === window)
     #expect(app.helpMenu === help)
+
+    let settings = try #require(
+      application.items.first { $0.action == #selector(SpyDelegate.showSettings(_:)) })
+    #expect(settings.keyEquivalent == "," && settings.keyEquivalentModifierMask == .command)
+    #expect(app.sendAction(settings.action!, to: settings.target, from: settings))
+    #expect(spy.settingsCount == 1)
+
+    let check = try #require(application.item(withTitle: L("Check for Updates…")))
+    let auto = try #require(application.item(withTitle: L("Automatically Check for Updates")))
+    let downloads = try #require(
+      application.item(withTitle: L("Automatically Download and Install Updates")))
+    application.update()
+    #expect(check.isEnabled && auto.state == .on)
+    #expect(downloads.isEnabled && downloads.state == .off)
+    application.performActionForItem(at: application.index(of: check))
+    #expect(spy.checkCount == 1)
+    spy.canCheckForUpdates = false
+    application.performActionForItem(at: application.index(of: downloads))
+    application.update()
+    #expect(!check.isEnabled && spy.automaticallyDownloadsUpdates && downloads.state == .on)
+    application.performActionForItem(at: application.index(of: auto))
+    application.update()
+    #expect(!spy.automaticallyChecksForUpdates && auto.state == .off && !downloads.isEnabled)
+    spy.automaticallyChecksForUpdates = true
+    spy.automaticallyDownloadsUpdates = false
+    application.update()
+    #expect(auto.state == .on && downloads.state == .off && downloads.isEnabled)
+    #expect(menu.validateMenuItem(check) == false)
 
     let hide = try #require(
       application.items.first { $0.action == #selector(NSApplication.hide(_:)) })

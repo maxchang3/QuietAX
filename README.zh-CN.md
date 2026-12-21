@@ -13,19 +13,14 @@
 
 ## 安装
 
-通过 Homebrew 安装：
-
 ```bash
 brew install --cask maxchang3/tap/quietax
 ```
 
-或从 [GitHub Releases](https://github.com/maxchang3/QuietAX/releases) 下载 DMG 安装包，将 **QuietAX** 拖入「应用程序」文件夹后打开（请勿直接从 DMG 或「下载」文件夹运行，否则无法正常保留权限与登录项）。
+或从 [GitHub Releases](https://github.com/maxchang3/QuietAX/releases) 下载 DMG，将 **QuietAX** 拖入「应用程序」文件夹后打开（请勿直接从 DMG 或「下载」运行，否则无法保留权限与登录项）。
 
-首次打开需通过以下任一方式信任应用：
-
-- 在访达中右键点按 **QuietAX.app** →「打开」→「打开」
-- 前往「系统设置 → 隐私与安全性」，点按「仍要打开」
-- 在终端执行：`xattr -dr com.apple.quarantine /Applications/QuietAX.app`
+<details>
+<summary>首次打开：信任应用</summary>
 
 任选以下一种方式：
 - 在访达中右键 **QuietAX.app** →「打开」→「打开」
@@ -52,10 +47,9 @@ brew install --cask maxchang3/tap/quietax
 
 > **注意**：全部关闭会同时隐藏**未信任应用**的实时活动提示；若同时隐藏菜单栏图标，你可能看不到任何提示。
 
-### 3. 后台运行与更新
+### 菜单栏图标
 
-- **后台运行**：开启任一开关后，关闭窗口会自动转入后台运行。再次双击 **QuietAX.app** 可重新打开窗口；勾选 **「登录时自动启动」** 可随系统启动。
-- **更新**：默认每天自动检查更新。点按窗口底部的 **「检查更新…」** 可立即检查，点按右侧齿轮按钮（**「更新设置」**）可调整自动检查与自动安装。由于 Homebrew Cask 已标记为自更新（`auto_updates true`），`brew upgrade` 默认会跳过；若习惯用 Homebrew 升级，可关闭自动检查并运行 `brew upgrade --cask maxchang3/tap/quietax`。
+在主窗口点按 **「授权访问…」**，在弹出窗口中直接点按 **「允许访问」**。授权后，**「自动隐藏菜单栏图标」** 会在解锁、唤醒及系统重建图标后自动隐藏；关闭开关即可恢复显示。
 
 ### 后台运行、更新与语言
 
@@ -87,23 +81,12 @@ macOS 通过系统代理进程 `com.apple.accessibility.AXVisualSupportAgent` �
 环境要求：macOS 27.3+、Xcode 与 [XcodeGen](https://github.com/yonaskolb/XcodeGen)（`brew install xcodegen`）。
 
 ```bash
-# 根据 project.yml 生成 Xcode 工程
 xcodegen generate
-
-# 运行单元测试
 xcodebuild test -project QuietAX.xcodeproj -scheme QuietAX -destination 'platform=macOS'
-
-# 构建 Release 应用（ad-hoc 签名，产物位于 build/Build/Products/Release/QuietAX.app）
-xcodebuild build \
-  -project QuietAX.xcodeproj \
-  -scheme QuietAX \
-  -configuration Release \
-  -destination 'platform=macOS' \
-  -derivedDataPath build
+xcodebuild build -project QuietAX.xcodeproj -scheme QuietAX -configuration Release -destination 'platform=macOS' -derivedDataPath build
 ```
 
-- **Sparkle**：Xcode 会通过 Swift Package Manager 自动解析 Sparkle；Debug 构建不会启动更新器。
-- **发布签名**：发布工作流使用 GitHub Actions 的 `SPARKLE_PRIVATE_KEY` Secret 为 DMG 和 `appcast.xml` 签名，对应公钥须与 `Info.plist` 中的 `SUPublicEDKey` 一致。
+Sparkle 通过 Swift Package Manager 自动解析（Debug 构建不启动更新器）。发布工作流使用与 `Info.plist` 中 `SUPublicEDKey` 匹配的 `SPARKLE_PRIVATE_KEY` Secret 为 DMG 与 `appcast.xml` 签名。
 
 ## 致谢
 

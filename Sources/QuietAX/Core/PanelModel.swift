@@ -8,6 +8,8 @@ final class PanelModel: ObservableObject {
   static let autoHideKey = "autoHideOnUnlock"
   static let pendingHideAfterGrantKey = "pendingHideAfterGrant"
 
+  @Published var showingSettings = false
+  @Published private(set) var language: AppLanguage
   @Published private(set) var showingGuide = false
   @Published private(set) var report = Report(detail: L("Checking…"))
   @Published private(set) var busy = false
@@ -51,6 +53,7 @@ final class PanelModel: ObservableObject {
     defaults: UserDefaults = .standard,
     installNeedsMove: Bool = Installation.requiresMove
   ) {
+    self.language = .selected(in: defaults)
     self.engine = engine
     self.preferences = preferences
     self.loginItem = loginItem
@@ -81,6 +84,12 @@ final class PanelModel: ObservableObject {
     showingGuide = !defaults.bool(forKey: Self.guideCompletedKey)
     // A hidden login launch must keep monitoring even before the first window opens.
     if atLogin || !showingGuide { start(.check) }
+  }
+
+  func setLanguage(_ selection: AppLanguage) {
+    guard selection != language else { return }
+    selection.save(in: defaults)
+    language = selection
   }
 
   func showGuide() {

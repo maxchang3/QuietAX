@@ -49,6 +49,24 @@ final class PanelModelTests {
     return model
   }
 
+  @Test func languageDefaultsToSystemAndPersistsOnlyAnExplicitChoice() throws {
+    let model = makeModel()
+    #expect(model.language == .system)
+    #expect(model.language.identifier == (Bundle.main.preferredLocalizations.first ?? "en"))
+    for language in [AppLanguage.simplifiedChinese, .traditionalChinese, .japanese, .english] {
+      model.setLanguage(language)
+      #expect(model.language == language && makeModel().language == language)
+      #expect(model.language.identifier == language.rawValue)
+    }
+    #expect(AppLanguage.simplifiedChinese.helpPage == "README.zh-CN.md")
+    #expect(AppLanguage.traditionalChinese.helpPage == "README.zh-CN.md")
+    #expect(AppLanguage.japanese.helpPage == "README.ja.md")
+    #expect(AppLanguage.english.helpPage == "README.md")
+    model.setLanguage(.system)
+    #expect(makeModel().language == .system)
+    #expect(!model.busy && !model.monitoring && store.allowedWrites.isEmpty)
+  }
+
   @Test func firstLaunchExplainsIndicatorsBeforeChangingSettings() async throws {
     store.table = try menuTable(allowed: true)
     let model = makeModel()

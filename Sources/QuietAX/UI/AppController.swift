@@ -1,12 +1,17 @@
 import AppKit
+import Combine
 import Sparkle
 import SwiftUI
+
+extension SPUUpdater: AppUpdater {}
 
 @MainActor
 final class Controller: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMenuItemValidation {
   let model: PanelModel
   var window: NSWindow!
   private var updates: SPUStandardUpdaterController?
+  private lazy var menu = MainMenu(updater: updates?.updater)
+  private var languageObservation: AnyCancellable?
 
   init(model: PanelModel) {
     self.model = model
@@ -37,6 +42,9 @@ final class Controller: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMen
     DistributedNotificationCenter.default().addObserver(
       self, selector: #selector(screenUnlocked), name: .init("com.apple.screenIsUnlocked"),
       object: nil, suspensionBehavior: .deliverImmediately)
+    languageObservation = model.$language.dropFirst().sink { [weak self] _ in
+      self?.installMenu()
+    }
     if !launchedAtLogin { show() }
   }
 
@@ -50,6 +58,9 @@ final class Controller: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMen
   }
 
   func validateMenuItem(_ menuItem: NSMenuItem) -> Bool {
+    if menuItem.action == #selector(showSettings(_:)) {
+      return window.attachedSheet == nil
+    }
     if menuItem.action == #selector(showGuide(_:)) {
       return !model.installNeedsMove && !model.showingGuide && window.attachedSheet == nil
     }
@@ -59,18 +70,18 @@ final class Controller: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMen
     return true
   }
 
+  @objc private func showSettings(_ sender: Any?) {
+    show()
+    model.showingSettings = true
+  }
+
   @objc private func showGuide(_ sender: Any?) {
     model.showGuide()
     show()
   }
 
   @objc private func openHelp(_ sender: Any?) {
-    let page: String
-    switch Bundle.main.preferredLocalizations.first {
-    case "ja": page = "README.ja.md"
-    case "zh-Hans", "zh-Hant": page = "README.zh-CN.md"
-    default: page = "README.md"
-    }
+    let page = model.language.helpPage
     if let url = URL(string: "https://github.com/maxchang3/QuietAX/blob/main/\(page)") {
       NSWorkspace.shared.open(url)
     }
@@ -81,15 +92,17 @@ final class Controller: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMen
     model.reloadActivityApps()
   }
 
+  private func installMenu() {
+    menu.install(
+      in: NSApp, settings: #selector(showSettings(_:)), recheck: #selector(recheck(_:)),
+      guide: #selector(showGuide(_:)), help: #selector(openHelp(_:)))
+  }
+
   func show() {
     if NSApp.activationPolicy() != .regular {
       NSApp.setActivationPolicy(.regular)
     }
-    if NSApp.mainMenu == nil {
-      MainMenu.install(
-        in: NSApp, recheck: #selector(recheck(_:)), guide: #selector(showGuide(_:)),
-        help: #selector(openHelp(_:)))
-    }
+    if NSApp.mainMenu == nil { installMenu() }
     NSApp.unhide(nil)
     if window.isMiniaturized { window.deminiaturize(nil) }
     window.makeKeyAndOrderFront(nil)

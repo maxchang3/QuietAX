@@ -17,9 +17,10 @@
 brew install --cask maxchang3/tap/quietax
 ```
 
-Or download the DMG from [GitHub Releases](https://github.com/maxchang3/QuietAX/releases), drag **QuietAX** into your **Applications** folder, and open it from there (do not run it directly from the DMG or Downloads, or permissions and Login Items will not persist).
+Or download the DMG from [GitHub Releases](https://github.com/maxchang3/QuietAX/releases), drag **QuietAX** into **Applications**, and launch it from there (running from the DMG or Downloads prevents permissions and Login Items from persisting).
 
-On first launch, trust the app using any of the following methods:
+<details>
+<summary>First launch: trust the app</summary>
 
 Use any of the following:
 - Right-click **QuietAX.app** in Finder → **Open** → **Open**
@@ -46,10 +47,9 @@ No Control Center access is needed. On the first change, select `com.apple.unive
 
 > **Warning:** Hiding Live Activities for all apps also hides alerts from **untrusted apps**. Combined with hiding the menu bar icon, you may see no warning at all.
 
-### 3. Background Mode & Updates
+### Menu Bar Icon
 
-- **Background mode:** With either switch enabled, closing the window keeps QuietAX running in the background. Double-click **QuietAX.app** to reopen the window, and enable **Launch at Login** if you want it to start automatically.
-- **Updates:** QuietAX checks for updates daily by default. Click **Check for Updates…** at the bottom of the window to check manually, or open the gear menu (**Update Settings**) to adjust automatic checks and installs. Because the Homebrew cask sets `auto_updates true`, `brew upgrade` skips it by default; if you prefer Homebrew updates, turn off automatic checks and run `brew upgrade --cask maxchang3/tap/quietax`.
+Click **Grant Access…** in the main window, then click **Allow Access** in the folder prompt. Once authorized, **Auto-Hide Menu Bar Icon** keeps the icon hidden across locks, wakes, and restarts. Turn it off to restore the icon.
 
 ### Background, Updates & Language
 
@@ -81,23 +81,12 @@ macOS drives both indicators through `com.apple.accessibility.AXVisualSupportAge
 Requires macOS 27.3+, Xcode, and [XcodeGen](https://github.com/yonaskolb/XcodeGen) (`brew install xcodegen`).
 
 ```bash
-# Generate the Xcode project from project.yml
 xcodegen generate
-
-# Run unit tests
 xcodebuild test -project QuietAX.xcodeproj -scheme QuietAX -destination 'platform=macOS'
-
-# Build the Release app (ad-hoc signed; output at build/Build/Products/Release/QuietAX.app)
-xcodebuild build \
-  -project QuietAX.xcodeproj \
-  -scheme QuietAX \
-  -configuration Release \
-  -destination 'platform=macOS' \
-  -derivedDataPath build
+xcodebuild build -project QuietAX.xcodeproj -scheme QuietAX -configuration Release -destination 'platform=macOS' -derivedDataPath build
 ```
 
-- **Sparkle:** Xcode resolves Sparkle automatically through Swift Package Manager. Debug builds do not start the updater.
-- **Release signing:** The release workflow signs the DMG and `appcast.xml` with the `SPARKLE_PRIVATE_KEY` GitHub Actions secret (its public key must match `SUPublicEDKey` in `Info.plist`).
+Sparkle is resolved via Swift Package Manager (disabled in Debug builds). Release workflows sign the DMG and `appcast.xml` using the `SPARKLE_PRIVATE_KEY` secret matching `SUPublicEDKey` in `Info.plist`.
 
 ## Acknowledgments
 
