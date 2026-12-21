@@ -37,8 +37,7 @@ final class Controller: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMen
     window.isMovableByWindowBackground = true
     window.isReleasedWhenClosed = false
     window.delegate = self
-    if !window.setFrameUsingName("QuietAXWindow") { window.center() }
-    window.setFrameAutosaveName("QuietAXWindow")
+    window.restorePanelPosition(usingName: "QuietAXWindow")
     DistributedNotificationCenter.default().addObserver(
       self, selector: #selector(screenUnlocked), name: .init("com.apple.screenIsUnlocked"),
       object: nil, suspensionBehavior: .deliverImmediately)
