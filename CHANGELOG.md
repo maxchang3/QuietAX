@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.3.1](https://github.com/maxchang3/QuietAX/compare/v0.3.0...v0.3.1) (2026-12-21)
+
+
+### Bug Fixes
+
+* auto-hide menu bar icon after MenuBarAgent restarts ([cf58abf](https://github.com/maxchang3/QuietAX/commit/cf58abf367f0e6a95b59fa6529ddfcb46e17d3af))
+* **ui:** size the panel before restoring its position or centering it ([8c0ed04](https://github.com/maxchang3/QuietAX/commit/8c0ed045ce455d0311493cb75b1fa1b18007574e))
+
 ## [0.3.0](https://github.com/maxchang3/QuietAX/compare/v0.2.0...v0.3.0) (2026-12-21)
 
 
