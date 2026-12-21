@@ -110,15 +110,16 @@ struct SystemServicesTests {
   }
 
   @Test func onlyTargetInsertionsSignalAnAgentLaunch() {
-    let inserted = SystemStatusItemObserver.agentInserted
+    let launch = SystemStatusItemObserver.launchEvent
     let other = "org.test.accessory"
     let menu = "com.apple.MenuBarAgent"
-    #expect(!inserted(.removal, nil))
-    #expect(!inserted(.insertion, [other]))
-    #expect(!inserted(.setting, [menu, agentID, other]))
-    #expect(!inserted(.removal, [agentID]))
-    #expect(inserted(.insertion, [other, agentID]))
-    #expect(inserted(.insertion, [menu]))
+    #expect(launch(.removal, nil) == nil)
+    #expect(launch(.insertion, [other]) == nil)
+    #expect(launch(.setting, [menu, agentID, other]) == nil)
+    #expect(launch(.removal, [agentID]) == nil)
+    #expect(launch(.insertion, [other, agentID]) == .agentLaunched)
+    #expect(launch(.insertion, [menu]) == .menuBarLaunched)
+    #expect(launch(.insertion, [agentID, menu]) == .menuBarLaunched)
   }
 
   @Test @MainActor func systemStatusItemObserverDetectsTargetPlistWrites() async throws {

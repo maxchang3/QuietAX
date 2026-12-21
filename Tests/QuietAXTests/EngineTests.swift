@@ -3,13 +3,23 @@ import Testing
 
 @Suite("Engine")
 struct EngineTests {
-  @Test(arguments: [nil, false] as [Bool?])
-  func staleAutomaticRequestLeavesBothDomainsAndAllowlistAlone(autosave: Bool?) throws {
-    let store = try MemoryStore(allowed: true)
-    store.autosave = autosave
-    let result = Engine(store).run(.hide(.unlock))
+  @Test func staleAutomaticRequestLeavesBothDomainsAndAllowlistAlone() throws {
+    for autosave: Bool? in [nil, false] {
+      let store = try MemoryStore(allowed: true)
+      store.autosave = autosave
+      let result = Engine(store).run(.hide(.unlock))
+      #expect(result.ready && !result.failed)
+      #expect(store.allowedWrites.isEmpty && store.hostWrites.isEmpty && store.autosaveWrites.isEmpty)
+    }
+  }
+
+  @Test func menuBarLaunchHidesWithoutRecreationSignal() throws {
+    let store = try MemoryStore(allowed: false)
+    store.autosave = false
+    let result = Engine(store, cycleSettle: 0).run(.hide(.menuBarLaunch))
     #expect(result.ready && !result.failed)
-    #expect(store.allowedWrites.isEmpty && store.hostWrites.isEmpty && store.autosaveWrites.isEmpty)
+    #expect(store.allowedWrites == [true, false])
+    #expect(store.autosaveWrites.isEmpty)
   }
 
   @Test func automaticHideConsumesEachSignalOnceAndPreservesTheNextOne() throws {

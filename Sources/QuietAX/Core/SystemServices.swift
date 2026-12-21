@@ -137,6 +137,13 @@ enum Installation {
 }
 
 enum MenuBar {
+  static let bundleID = "com.apple.MenuBarAgent"
+
+  static func isReady() -> Bool {
+    NSRunningApplication.runningApplications(withBundleIdentifier: bundleID)
+      .contains(where: \.isFinishedLaunching)
+  }
+
   static func restart() throws {
     let process = Process()
     process.executableURL = URL(fileURLWithPath: "/usr/bin/killall")
@@ -169,6 +176,7 @@ enum LockScreen {
 
 enum StatusItemEvent: String {
   case agentLaunched
+  case menuBarLaunched
   case preferencesChanged
   case hiddenClientsChanged
   case eventTapAdded
@@ -211,9 +219,10 @@ final class SystemStatusItemObserver: StatusItemObserving {
     applicationsObservation = NSWorkspace.shared.observe(\.runningApplications, options: .new) {
       [weak self] _, change in
       guard
-        Self.agentInserted(change.kind, bundleIDs: change.newValue?.compactMap(\.bundleIdentifier))
+        let event = Self.launchEvent(
+          change.kind, bundleIDs: change.newValue?.compactMap(\.bundleIdentifier))
       else { return }
-      self?.handler?(.agentLaunched)
+      self?.handler?(event)
     }
     startDarwinNotifications()
     fileObserver.start { [weak self] in self?.handler?(.preferencesChanged) }
@@ -226,9 +235,11 @@ final class SystemStatusItemObserver: StatusItemObserving {
     handler = nil
   }
 
-  static func agentInserted(_ kind: NSKeyValueChange, bundleIDs: [String]?) -> Bool {
-    kind == .insertion
-      && bundleIDs?.contains { $0 == agentID || $0 == "com.apple.MenuBarAgent" } == true
+  static func launchEvent(_ kind: NSKeyValueChange, bundleIDs: [String]?) -> StatusItemEvent? {
+    guard kind == .insertion, let bundleIDs else { return nil }
+    if bundleIDs.contains(MenuBar.bundleID) { return .menuBarLaunched }
+    if bundleIDs.contains(agentID) { return .agentLaunched }
+    return nil
   }
 
   private func startDarwinNotifications() {

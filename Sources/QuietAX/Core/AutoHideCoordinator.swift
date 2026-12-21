@@ -16,6 +16,7 @@ final class AutoHideCoordinator: NSObject {
 
   private let readAutosave: () throws -> Bool?
   private let lockWindowVisible: () -> Bool
+  private let menuBarReady: () -> Bool
   private let observer: StatusItemObserving
   private let now: () -> TimeInterval
   private let prearm: (String) -> Void
@@ -27,12 +28,14 @@ final class AutoHideCoordinator: NSObject {
 
   init(
     readAutosave: @escaping () throws -> Bool?, lockWindowVisible: @escaping () -> Bool,
+    menuBarReady: @escaping () -> Bool = MenuBar.isReady,
     observer: StatusItemObserving,
     now: @escaping () -> TimeInterval = { ProcessInfo.processInfo.systemUptime },
     prearm: @escaping (String) -> Void
   ) {
     self.readAutosave = readAutosave
     self.lockWindowVisible = lockWindowVisible
+    self.menuBarReady = menuBarReady
     self.observer = observer
     self.now = now
     self.prearm = prearm
@@ -136,10 +139,15 @@ final class AutoHideCoordinator: NSObject {
     switch phase {
     case .locked, .sleeping, .settling, .queued: return
     case .watching:
-      sample()
+      if event == .menuBarLaunched {
+        watch(.menuBarLaunch)
+      } else {
+        sample()
+      }
     case .idle:
       switch event {
       case .agentLaunched: watch(.agentLaunch)
+      case .menuBarLaunched: watch(.menuBarLaunch)
       case .hiddenClientsChanged: watch(.liveActivity)
       case .eventTapAdded: watch(.eventTap)
       case .preferencesChanged: watch(.preferencesChanged)
@@ -167,7 +175,8 @@ final class AutoHideCoordinator: NSObject {
     hadItem = value != nil
     if disappeared { prearm("status item cleared") }
 
-    if value == true && !hiding && !lockWindowVisible() {
+    let readyToHide = reason == .menuBarLaunch ? menuBarReady() : value == true
+    if readyToHide && !hiding && !lockWindowVisible() {
       // Give MenuBarAgent time to register the new scene, then verify the
       // signal again before committing, including after a busy worker.
       transition(to: .settling(reason, until: deadline))
@@ -182,10 +191,10 @@ final class AutoHideCoordinator: NSObject {
       transition(to: .idle)
       return
     }
-    // Poll quickly only during the usual unlock interval. Other hints use a
-    // sparse check in case the on-disk notification is delayed.
+    // Poll quickly only during the usual unlock/restart interval. Other hints
+    // use a sparse check in case the on-disk notification is delayed.
     let fast =
-      (reason == .unlock || reason == .wake)
+      (reason == .unlock || reason == .wake || reason == .menuBarLaunch)
       && remaining > Self.watchDuration - Self.fastInterval
     if timer == nil { schedule(after: fast || appeared ? 30 : 150) }
   }
@@ -207,7 +216,9 @@ final class AutoHideCoordinator: NSObject {
   }
 
   private func requestHide(_ reason: HideReason, until deadline: TimeInterval) {
-    guard (try? readAutosave()) == true, !lockWindowVisible() else {
+    let value = try? readAutosave()
+    let ready = reason == .menuBarLaunch ? menuBarReady() : value == true
+    guard ready, !lockWindowVisible() else {
       transition(to: .watching(reason, until: deadline))
       sample()
       return

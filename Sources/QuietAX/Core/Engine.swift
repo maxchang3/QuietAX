@@ -181,12 +181,12 @@ final class DefaultsStore: Store {
 let autoHideLog = Logger(subsystem: "me.maxchang.quietax", category: "autoHide")
 
 enum HideReason: String {
-  case manual, toggle, accessGranted, configuration
+  case manual, toggle, accessGranted, configuration, menuBarLaunch
   case unlock, wake, preferencesChanged, eventTap, liveActivity, agentLaunch
 
   var requiresRecreation: Bool {
     switch self {
-    case .manual, .toggle, .accessGranted, .configuration: return false
+    case .manual, .toggle, .accessGranted, .configuration, .menuBarLaunch: return false
     case .unlock, .wake, .preferencesChanged, .eventTap, .liveActivity, .agentLaunch: return true
     }
   }

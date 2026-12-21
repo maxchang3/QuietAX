@@ -10,6 +10,7 @@ final class AutoHideCoordinatorTests {
   private var autosave: Bool? = false
   private var unreadable = false
   private var locked = false
+  private var menuBarReady = true
   private var busy = false
   private var attempts = 0
   private var reads = 0
@@ -27,6 +28,7 @@ final class AutoHideCoordinatorTests {
       self.windowScans += 1
       return self.locked
     },
+    menuBarReady: { [unowned self] in self.menuBarReady },
     observer: source, now: { [unowned self] in self.now },
     prearm: { [unowned self] _ in self.prearms += 1 })
 
@@ -257,5 +259,34 @@ final class AutoHideCoordinatorTests {
     unreadable = true
     source.emit(.preferencesChanged)
     #expect(hides.isEmpty && prearms == 0 && windowScans == 0)
+  }
+
+  @Test func menuBarLaunchWaitsForMenuBarReadinessAndHidesWhenAutosaveIsFalse() async throws {
+    autosave = false
+    menuBarReady = false
+    start()
+    source.emit(.menuBarLaunched)
+    try await Task.sleep(for: .milliseconds(50))
+    #expect(hides.isEmpty)
+    menuBarReady = true
+    try await waitUntil { !self.hides.isEmpty }
+    #expect(hides == [.menuBarLaunch])
+  }
+
+  @Test func menuBarLaunchHidesEvenWhenAutosaveIsNil() async throws {
+    autosave = nil
+    start()
+    source.emit(.menuBarLaunched)
+    try await waitUntil { !self.hides.isEmpty }
+    #expect(hides == [.menuBarLaunch])
+  }
+
+  @Test func menuBarLaunchUpgradesActiveWatch() async throws {
+    autosave = false
+    start()
+    source.emit(.eventTapAdded)
+    source.emit(.menuBarLaunched)
+    try await waitUntil { !self.hides.isEmpty }
+    #expect(hides == [.menuBarLaunch])
   }
 }
