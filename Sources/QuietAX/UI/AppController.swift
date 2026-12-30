@@ -27,7 +27,7 @@ final class Controller: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMen
           startingUpdater: true, updaterDelegate: nil, userDriverDelegate: nil)
       }
     #endif
-    if launchedAtLogin && (!model.state.needsMonitoring || model.installNeedsMove) {
+    if launchedAtLogin && !model.shouldLaunchAtLogin {
       NSApp.terminate(nil)
       return
     }

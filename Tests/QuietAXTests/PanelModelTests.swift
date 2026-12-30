@@ -56,6 +56,11 @@ final class PanelModelTests {
     try #require(model.state.mode == .apps)
   }
 
+  private func savedSettings() throws -> [String: Any] {
+    let data = try #require(defaults.data(forKey: "hidingState"))
+    return try #require(try unpack(data) as? [String: Any])
+  }
+
   private func open(
     loginItem: LaunchAgentLoginItem? = nil, restart: @escaping () throws -> Void = {}
   ) async throws -> PanelModel {
@@ -87,7 +92,8 @@ final class PanelModelTests {
     #expect(!model.busy && !model.monitoring && store.allowedWrites.isEmpty)
   }
 
-  @Test func firstLaunchAndCancellationDoNotTouchSystemPreferences() {
+  @Test func firstLaunchAndCancellationDoNotTouchSystemPreferences() throws {
+    try activities.write(clients: [], hidden: ["external"])
     let model = makeModel()
     model.launch()
     #expect(!model.enabled && !model.expanded && !model.monitoring && !model.busy)
@@ -96,8 +102,160 @@ final class PanelModelTests {
     model.choose(.apps)
     model.cancel()
     #expect(!model.enabled && !model.expanded)
-    #expect(store.allowedWrites.isEmpty && activities.hidden == [])
+    #expect(store.allowedWrites.isEmpty && activities.hidden == ["external"])
+    #expect(!model.settings.hasSavedMode)
     #expect(!login.isEnabled && !model.settings.menu.grant.isActive)
+  }
+
+  @Test(arguments: ["off", "apps"])
+  func unversionedSettingsKeepTheirModeAndRestoreData(mode: String) async throws {
+    var fields: [String: Any] = [
+      "mode": mode, "last": "apps", "selected": ["inactive"], "autoHide": true,
+    ]
+    if mode == "apps" { fields["originalIcon"] = ["allowed": true, "current": false] }
+    defaults.set(try binary(fields), forKey: "hidingState")
+    defaults.set(false, forKey: "autoHideOnUnlock")
+    defaults.set(["inactive": false], forKey: "originalActivityVisibility")
+    let model = makeModel()
+    model.launch()
+    try await waitUntil { !model.busy }
+    fields["schemaVersion"] = 1
+    let saved = try savedSettings()
+    #expect((saved as NSDictionary).isEqual(to: fields))
+    #expect(model.monitoring == (mode == "apps") && model.error == nil)
+    #expect(model.settings.activities.originals == ["inactive": false])
+    #expect(store.allowedWrites.isEmpty && activities.hidden == [])
+  }
+
+  @Test(arguments: [2, 0])
+  func unsupportedSettingsBlockChangesAndPreserveLogin(version: Int) async throws {
+    let data = try binary(
+      [
+        "schemaVersion": version, "mode": "apps", "last": "apps", "selected": ["saved"],
+        "autoHide": true,
+      ] as [String: Any])
+    defaults.set(data, forKey: "hidingState")
+    defaults.set(true, forKey: "autoHideOnUnlock")
+    try login.setEnabled(true)
+    let model = makeModel()
+    model.launch()
+    try await waitUntil { !model.busy }
+    #expect(model.settingsUnavailable && !model.shouldLaunchAtLogin && !model.monitoring)
+    model.setEnabled(true)
+    model.setLaunchAtLogin(false)
+    #expect(!model.choosing && model.error != nil)
+    #expect(throws: (any Error).self) { try model.settings.apply(HidingState()) }
+    #expect(defaults.data(forKey: "hidingState") == data && login.isEnabled)
+    #expect(store.allowedWrites.isEmpty && activities.hidden == [])
+  }
+
+  @Test func runtimeUnsupportedSettingsResetInMemoryState() async throws {
+    let model = try await open()
+    let future = try binary(
+      [
+        "schemaVersion": 2, "mode": "apps", "last": "apps", "selected": ["example"],
+        "autoHide": true,
+      ] as [String: Any])
+    defaults.set(future, forKey: "hidingState")
+    model.recheck()
+    try await waitUntil { !model.busy }
+    #expect(model.settingsUnavailable && !model.monitoring && model.state == HidingState())
+    #expect(!model.shouldLaunchAtLogin && model.error != nil)
+  }
+
+  @Test func malformedUnversionedSettingsRemainUntouchedUntilRepaired() async throws {
+    let invalid = try binary(["mode": "apps"])
+    defaults.set(invalid, forKey: "hidingState")
+    let model = makeModel()
+    model.launch()
+    #expect(model.error != nil && defaults.data(forKey: "hidingState") == invalid)
+    defaults.set(
+      try binary(
+        [
+          "mode": "apps", "last": "apps", "selected": ["saved"], "autoHide": false,
+        ] as [String: Any]), forKey: "hidingState")
+    model.recheck()
+    try await waitUntil { !model.busy }
+    #expect(!model.settingsUnavailable && model.error == nil)
+    #expect(model.enabled && model.state.selected == ["saved"])
+    #expect(try savedSettings()["schemaVersion"] as? Int == 1)
+  }
+
+  @Test func upgradeImportsExistingAppsAndMonitoringOnce() async throws {
+    defaults.set(true, forKey: "autoHideOnUnlock")
+    try login.setEnabled(true)
+    let hidden = ["one", "two", "three", "inactive"]
+    try activities.write(clients: ["bundle:one"], hidden: hidden)
+    let model = makeModel()
+    #expect(model.shouldLaunchAtLogin)
+    model.launch()
+    try await waitUntil { !model.busy }
+    #expect(model.state.mode == .apps && model.state.last == .apps)
+    #expect(try savedSettings()["schemaVersion"] as? Int == 1)
+    #expect(model.state.selected == Set(hidden))
+    #expect(model.autoHideEnabled && model.monitoring && model.launchAtLogin)
+    #expect(
+      model.state.originalIcon == IconSettings(allowed: false, current: false, autosave: false))
+    #expect(activities.hidden == hidden && model.settings.activities.originals.isEmpty)
+    #expect(store.allowedWrites.isEmpty && store.hostWrites.isEmpty)
+    _ = model.prepareToQuit()
+
+    try activities.write(clients: [], hidden: ["external"])
+    let relaunched = makeModel()
+    relaunched.launch()
+    try await waitUntil { !relaunched.busy }
+    #expect(relaunched.state == model.state && relaunched.monitoring)
+    #expect(activities.hidden == ["external"])
+  }
+
+  @Test func upgradeKeepsAutoHideOffAndRestoresOnlyPreviouslyManagedApps() async throws {
+    defaults.set(true, forKey: "indicatorGuideCompleted")
+    defaults.set(false, forKey: "autoHideOnUnlock")
+    defaults.set(["owned", "removed"], forKey: "managedLiveActivityClients")
+    try activities.write(clients: [], hidden: ["owned", "manual"])
+    let model = makeModel()
+    #expect(!model.shouldLaunchAtLogin)
+    try model.settings.activities.grant.authorize(activities.url)
+    model.launch()
+    try await waitUntil { !model.busy }
+    #expect(model.state.mode == .apps && model.state.selected == ["owned", "manual"])
+    #expect(!model.monitoring && !model.autoHideEnabled && !model.launchAtLogin)
+    #expect(model.settings.activities.originals == ["owned": false])
+    model.setEnabled(false)
+    try await waitUntil { !model.busy }
+    #expect(activities.hidden == ["manual"] && !model.enabled)
+
+    defaults.set(true, forKey: "autoHideOnUnlock")
+    let relaunched = makeModel()
+    #expect(!relaunched.shouldLaunchAtLogin)
+    relaunched.launch()
+    #expect(!relaunched.enabled && !relaunched.busy && !relaunched.monitoring)
+  }
+
+  @Test func disabledUpgradeDoesNotAdoptLaterSystemChanges() async throws {
+    defaults.set(false, forKey: "autoHideOnUnlock")
+    let model = makeModel()
+    model.launch()
+    try await waitUntil { !model.busy }
+    #expect(model.settings.hasSavedMode && !model.enabled)
+    try activities.write(clients: [], hidden: ["external"])
+    let relaunched = makeModel()
+    relaunched.launch()
+    #expect(!relaunched.busy && !relaunched.enabled && relaunched.state.selected.isEmpty)
+  }
+
+  @Test func failedUpgradeCanRetryWithoutReplacingMissingSettings() async throws {
+    defaults.set(true, forKey: "indicatorGuideCompleted")
+    store.blocked = .read
+    let model = makeModel()
+    model.launch()
+    try await waitUntil { !model.busy }
+    #expect(model.error != nil && !model.settings.hasSavedMode && !model.monitoring)
+    store.blocked = nil
+    model.recheck()
+    try await waitUntil { !model.busy }
+    #expect(model.error == nil && model.monitoring && model.state.selected.isEmpty)
+    #expect(!model.launchAtLogin && !login.isEnabled)
   }
 
   @Test func globalFilterPersistsWithoutObserversOrPerAppWrites() async throws {
@@ -110,6 +268,7 @@ final class PanelModelTests {
     model.confirm()
     try await waitUntil { !model.busy }
     #expect(model.state.mode == .all && !model.expanded && model.error == nil)
+    #expect(try savedSettings()["schemaVersion"] as? Int == 1)
     #expect(try model.settings.menu.isHidden())
     #expect(!model.settings.activities.grant.isActive && !model.monitoring)
     #expect(!model.prepareToQuit() && restarts == 1)
@@ -216,6 +375,7 @@ final class PanelModelTests {
     model.diagnostics(visibility: { .unknown }, completion: { result = $0 })
     try await waitUntil { result != nil }
     let text = try #require(result)
+    #expect(text.contains("Settings schema: 1"))
     #expect(!text.contains("\n\n") && text.hasSuffix("\nIcon visibility: unknown"))
   }
 

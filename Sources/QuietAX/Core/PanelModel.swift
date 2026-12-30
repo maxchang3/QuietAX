@@ -6,7 +6,8 @@ final class PanelModel: ObservableObject {
   @Published var showingHelp = false
   @Published var showingApps = false
   @Published private(set) var language: AppLanguage
-  @Published private(set) var state: HidingState
+  @Published private(set) var state = HidingState()
+  @Published private(set) var settingsUnavailable = false
   @Published private(set) var pending: HidingMode?
   @Published private(set) var expanded = false
   @Published private(set) var requestingIcon = false
@@ -27,6 +28,9 @@ final class PanelModel: ObservableObject {
   var choosing: Bool { pending != nil || requestingIcon }
   var enabled: Bool { state.mode != .off || pending != nil }
   var autoHideEnabled: Bool { state.autoHide || requestingIcon }
+  var shouldLaunchAtLogin: Bool {
+    !installNeedsMove && (state.needsMonitoring || settings.legacyAutoHide == true)
+  }
   private var canResume: Bool {
     guard settings.hasSavedMode else { return false }
     return state.last == .all
@@ -58,17 +62,32 @@ final class PanelModel: ObservableObject {
       defaults: defaults, menu: menu, activities: liveActivity,
       engine: engine, restart: restart)
     self.settings = settings
-    state = settings.state
     coordinator = AutoHideCoordinator(
       readAutosave: { try engine.store.visibility(.any) }, lockWindowVisible: lockWindowVisible,
       observer: statusItemObserver,
       prearm: { [worker] _ in worker.async { engine.prearm() } })
+    if !installNeedsMove { reloadState() }
     refreshLoginItem()
   }
 
+  private func reloadState() {
+    do {
+      state = try settings.loadState()
+      settingsUnavailable = false
+    } catch {
+      coordinator.stop()
+      state = HidingState()
+      cancel()
+      showingApps = false
+      refreshFailed = false
+      settingsUnavailable = true
+      self.error = error.localizedDescription
+    }
+  }
+
   func launch() {
-    guard !installNeedsMove else { return }
-    if state.mode != .off { recheck() }
+    guard !installNeedsMove, !settingsUnavailable else { return }
+    if state.mode != .off || settings.legacyAutoHide != nil { recheck() }
   }
 
   func setLanguage(_ selection: AppLanguage) {
@@ -79,7 +98,7 @@ final class PanelModel: ObservableObject {
   func refreshLoginItem() { launchAtLogin = loginItem.isEnabled }
 
   func setLaunchAtLogin(_ enabled: Bool) {
-    guard !enabled || state.needsMonitoring else { return }
+    guard !settingsUnavailable, !enabled || state.needsMonitoring else { return }
     do {
       try loginItem.setEnabled(enabled)
       error = nil
@@ -94,7 +113,7 @@ final class PanelModel: ObservableObject {
   }
 
   func choose(_ mode: HidingMode) {
-    guard !busy, !quitting else { return }
+    guard !busy, !quitting, !settingsUnavailable else { return }
     cancel()
     guard mode != state.mode else { return }
     expanded = true
@@ -110,7 +129,7 @@ final class PanelModel: ObservableObject {
   }
 
   @MainActor func setEnabled(_ enabled: Bool) {
-    guard !busy, !quitting else { return }
+    guard !busy, !quitting, !settingsUnavailable else { return }
     if enabled {
       choose(state.last)
       if canResume { change(to: state.last) }
@@ -123,7 +142,7 @@ final class PanelModel: ObservableObject {
   }
 
   @MainActor func setAutoHide(_ enabled: Bool) {
-    guard state.mode == .apps, !busy, !quitting else { return }
+    guard state.mode == .apps, !busy, !quitting, !settingsUnavailable else { return }
     if enabled && !preferences.hasFolderGrant {
       cancel()
       requestingIcon = true
@@ -150,7 +169,7 @@ final class PanelModel: ObservableObject {
     to mode: HidingMode, selected: Set<String>? = nil,
     autoHide: Bool? = nil
   ) {
-    guard !busy, !quitting, !installNeedsMove else { return }
+    guard !busy, !quitting, !installNeedsMove, !settingsUnavailable else { return }
     var next = state
     next.mode = mode
     if mode != .off { next.last = mode }
@@ -245,7 +264,7 @@ final class PanelModel: ObservableObject {
   }
 
   func hideIcon(_ reason: HideReason) {
-    guard !busy, !quitting, state.needsMonitoring else { return }
+    guard !busy, !quitting, !settingsUnavailable, state.needsMonitoring else { return }
     coordinator.willApply(.hide(reason))
     perform(.hide) { [settings] in
       let report = settings.engine.run(.hide(reason))
@@ -267,9 +286,11 @@ final class PanelModel: ObservableObject {
   }
 
   private func finish(_ task: TaskKind, _ result: Result<Void, Error>) {
+    defer { if quitting { NSApp.reply(toApplicationShouldTerminate: true) } }
     let previous = state
-    state = settings.state
+    reloadState()
     busy = false
+    guard !settingsUnavailable else { return }
     let succeeded: Bool
     switch result {
     case .success: succeeded = true
@@ -290,11 +311,7 @@ final class PanelModel: ObservableObject {
         error = failure.localizedDescription
       }
     }
-    if quitting {
-      NSApp.reply(toApplicationShouldTerminate: true)
-      return
-    }
-    guard state.needsMonitoring else { return }
+    guard !quitting, state.needsMonitoring else { return }
     if task == .apply || (task == .check && succeeded) {
       coordinator.start { [weak self] reason in
         guard let self, !self.busy else { return false }
@@ -316,6 +333,7 @@ final class PanelModel: ObservableObject {
     let summary = """
       QuietAX \(version ?? "unknown")
       macOS \(ProcessInfo.processInfo.operatingSystemVersionString)
+      Settings schema: \(settingsUnavailable ? "unavailable" : String(state.schemaVersion))
       Mode: \(state.mode.rawValue)
       Menu bar bookmark active: \(settings.menu.grant.isActive)
       Auto-hide: \(state.needsMonitoring)

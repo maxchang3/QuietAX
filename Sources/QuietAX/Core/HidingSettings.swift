@@ -5,6 +5,8 @@ enum HidingMode: String, Codable {
 }
 
 struct HidingState: Codable, Equatable {
+  static let currentSchemaVersion = 1
+  private(set) var schemaVersion = currentSchemaVersion
   var mode = HidingMode.off
   var last = HidingMode.all
   var selected = Set<String>()
@@ -40,13 +42,61 @@ final class HidingSettings {
 
   var hasSavedMode: Bool { defaults.data(forKey: key) != nil }
 
-  var state: HidingState {
-    guard let data = defaults.data(forKey: key) else { return HidingState() }
-    return (try? PropertyListDecoder().decode(HidingState.self, from: data)) ?? HidingState()
+  func loadState() throws -> HidingState {
+    guard let raw = defaults.object(forKey: key) else { return HidingState() }
+    var unreadable: Problem { Problem(L("QuietAX can’t read these settings. Check for updates.")) }
+    guard let data = raw as? Data else { throw unreadable }
+    let decoder = PropertyListDecoder()
+    if let saved = try? decoder.decode(HidingState.self, from: data) {
+      guard saved.schemaVersion == HidingState.currentSchemaVersion else { throw unreadable }
+      return saved
+    }
+
+    // The first unversioned records already had the v1 layout. Stamp them
+    // only after validation, preserving the original fields and restore data.
+    guard var fields = try? unpack(data) as? [String: Any], fields["schemaVersion"] == nil
+    else { throw unreadable }
+    fields["schemaVersion"] = 1
+    guard let encoded = try? binary(fields),
+      let saved = try? decoder.decode(HidingState.self, from: encoded)
+    else { throw unreadable }
+    defaults.set(encoded, forKey: key)
+    return saved
+  }
+
+  // A saved mode, including an explicit "off", always wins. The old
+  // toggle defaulted to on and was only saved when the user changed it.
+  var legacyAutoHide: Bool? {
+    guard defaults.object(forKey: key) == nil else { return nil }
+    if let value = boolean(defaults.object(forKey: "autoHideOnUnlock")) { return value }
+    if defaults.bool(forKey: "indicatorGuideCompleted") { return true }
+    if defaults.stringArray(forKey: "managedLiveActivityClients") != nil { return false }
+    return nil
+  }
+
+  private func importLegacySettings(autoHide: Bool) throws {
+    let hidden = try activities.hiddenClients()
+    var imported = HidingState()
+    if autoHide || !hidden.isEmpty {
+      imported.mode = .apps
+      imported.last = .apps
+      imported.selected = hidden
+      imported.autoHide = autoHide
+      if autoHide { imported.originalIcon = try engine.iconSettings() }
+    }
+    let encoded = try PropertyListEncoder().encode(imported)
+    // Only the old bulk switch recorded which clients QuietAX had changed.
+    // Show other opt-outs in the list without undoing them on disable.
+    let managed = defaults.stringArray(forKey: "managedLiveActivityClients") ?? []
+    var originals = activities.originals
+    for id in hidden.intersection(managed) where originals[id] == nil { originals[id] = false }
+    activities.originals = originals
+    defaults.set(encoded, forKey: key)
   }
 
   func check() throws {
-    let current = state
+    if let legacyAutoHide { try importLegacySettings(autoHide: legacyAutoHide) }
+    let current = try loadState()
     if current.mode == .all {
       guard try menu.isHidden() else {
         throw Problem(L("The menu bar filter is missing. Apply Hide All again."))
@@ -69,7 +119,7 @@ final class HidingSettings {
 
   func apply(_ proposed: HidingState, edited: Set<String> = [], confirmed: Set<String> = []) throws
   {
-    let old = state
+    let old = try loadState()
     var next = proposed
     let togglingFilter = (old.mode == .all) != (next.mode == .all)
     let originals = activities.originals

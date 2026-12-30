@@ -24,7 +24,7 @@ struct Panel: View {
           if model.enabled { options }
         }
         .padding(.horizontal, 19).padding(.top, 8)
-        .disabled(model.busy)
+        .disabled(model.busy || model.settingsUnavailable)
         Divider()
         footer.padding(.horizontal, 19).padding(.vertical, 12)
           .background(.quaternary.opacity(0.4))
