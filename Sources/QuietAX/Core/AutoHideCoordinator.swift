@@ -1,8 +1,8 @@
 import AppKit
 import os
 
-// Signals arrive on the main queue. Reapply only when the agent writes true
-// to AnyHost. A notification on its own is not evidence of recreation.
+// Signals arrive on the main queue. MenuBarAgent can recreate the icon
+// without writing true to AnyHost, so retain its launch until a hide is accepted.
 final class AutoHideCoordinator: NSObject {
   private static let watchDuration = 1.5
   private static let fastInterval = 0.4
@@ -25,6 +25,7 @@ final class AutoHideCoordinator: NSObject {
   private var phase = Phase.idle
   private var hadItem = false
   private var hiding = false
+  private var pendingMenuBarLaunch = false
 
   init(
     readAutosave: @escaping () throws -> Bool?, lockWindowVisible: @escaping () -> Bool,
@@ -75,6 +76,7 @@ final class AutoHideCoordinator: NSObject {
   func stop() {
     tryHide = nil
     hiding = false
+    pendingMenuBarLaunch = false
     DistributedNotificationCenter.default().removeObserver(self)
     NSWorkspace.shared.notificationCenter.removeObserver(self)
     observer.stop()
@@ -101,7 +103,7 @@ final class AutoHideCoordinator: NSObject {
     guard monitoring else { return }
     // The worker consumed the signal before writing the allowlist. A new true
     // while it was busy belongs to another creation, even milliseconds later.
-    handle(.preferencesChanged)
+    handle(pendingMenuBarLaunch ? .menuBarLaunched : .preferencesChanged)
   }
 
   @objc func lock(_ notification: Notification) {
@@ -135,9 +137,13 @@ final class AutoHideCoordinator: NSObject {
   }
 
   private func handle(_ event: StatusItemEvent) {
-    guard monitoring, !hiding else { return }
+    guard monitoring else { return }
+    if event == .menuBarLaunched { pendingMenuBarLaunch = true }
+    guard !hiding else { return }
     switch phase {
-    case .locked, .sleeping, .settling, .queued: return
+    case .locked, .sleeping, .queued: return
+    case .settling:
+      if event == .menuBarLaunched { watch(.menuBarLaunch) }
     case .watching:
       if event == .menuBarLaunched {
         watch(.menuBarLaunch)
@@ -155,7 +161,8 @@ final class AutoHideCoordinator: NSObject {
     }
   }
 
-  private func watch(_ reason: HideReason) {
+  private func watch(_ hint: HideReason) {
+    let reason: HideReason = pendingMenuBarLaunch ? .menuBarLaunch : hint
     transition(to: .watching(reason, until: now() + Self.watchDuration))
     sample()
   }
@@ -224,13 +231,21 @@ final class AutoHideCoordinator: NSObject {
       return
     }
     transition(to: .idle)
-    if let tryHide, !tryHide(reason) {
+    guard let tryHide else { return }
+    if tryHide(reason) {
+      if reason == .menuBarLaunch { pendingMenuBarLaunch = false }
+    } else {
       phase = .queued(reason)
       autoHideLog.notice("hide queued reason=\(reason.rawValue, privacy: .public)")
     }
   }
 
   func resumeQueuedHide() {
-    if case .queued(let reason) = phase { requestHide(reason, until: now()) }
+    guard case .queued(let reason) = phase else { return }
+    if pendingMenuBarLaunch {
+      watch(.menuBarLaunch)
+    } else {
+      requestHide(reason, until: now())
+    }
   }
 }

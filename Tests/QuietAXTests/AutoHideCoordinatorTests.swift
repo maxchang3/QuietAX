@@ -289,4 +289,88 @@ final class AutoHideCoordinatorTests {
     try await waitUntil { !self.hides.isEmpty }
     #expect(hides == [.menuBarLaunch])
   }
+
+  enum LaunchPhase: CaseIterable { case locked, sleeping, settling, queued, hiding }
+
+  @Test(arguments: LaunchPhase.allCases, [nil, false] as [Bool?])
+  func menuBarLaunchSurvivesBlockedPhase(_ phase: LaunchPhase, autosave value: Bool?) async throws {
+    start()
+    switch phase {
+    case .locked: coordinator.lock(event)
+    case .sleeping: coordinator.sleep(event)
+    case .settling, .queued:
+      busy = phase == .queued
+      autosave = true
+      source.emit(.preferencesChanged)
+      if busy { try await waitUntil { self.attempts == 1 } }
+    case .hiding: coordinator.willApply(.hide(.manual))
+    }
+
+    autosave = value
+    source.emit(.menuBarLaunched)
+    source.emit(.menuBarLaunched)
+    switch phase {
+    case .locked: coordinator.unlock(event)
+    case .sleeping: coordinator.wake(event)
+    case .settling: break
+    case .queued:
+      busy = false
+      coordinator.resumeQueuedHide()
+    case .hiding: coordinator.didApplyHide()
+    }
+    try await waitUntil { !self.hides.isEmpty }
+    #expect(hides == [.menuBarLaunch])
+
+    // A successful request consumes all launches received before it.
+    coordinator.didApplyHide()
+    autosave = true
+    source.emit(.preferencesChanged)
+    try await waitUntil { self.hides.count == 2 }
+    #expect(hides.last == .preferencesChanged)
+  }
+
+  @Test func interruptedMenuBarLaunchWaitsForUnlockAndReadiness() async throws {
+    start()
+    source.emit(.menuBarLaunched)
+    coordinator.lock(event)
+    locked = true
+    coordinator.unlock(event)
+    try await Task.sleep(for: .milliseconds(75))
+    #expect(attempts == 0)
+    menuBarReady = false
+    locked = false
+    try await Task.sleep(for: .milliseconds(75))
+    #expect(attempts == 0)
+    menuBarReady = true
+    try await waitUntil { !self.hides.isEmpty }
+    #expect(hides == [.menuBarLaunch])
+  }
+
+  @Test func rejectedMenuBarHideRechecksReadinessAfterWorkerResumes() async throws {
+    start()
+    busy = true
+    source.emit(.menuBarLaunched)
+    try await waitUntil { self.attempts == 1 }
+    busy = false
+    menuBarReady = false
+    now = 2
+    coordinator.resumeQueuedHide()
+    coordinator.resumeQueuedHide()
+    #expect(attempts == 1)
+    menuBarReady = true
+    try await waitUntil { !self.hides.isEmpty }
+    #expect(hides == [.menuBarLaunch] && attempts == 2)
+  }
+
+  @Test func stopDiscardsPendingMenuBarLaunch() async throws {
+    start()
+    coordinator.sleep(event)
+    source.emit(.menuBarLaunched)
+    coordinator.stop()
+    start()
+    autosave = true
+    source.emit(.preferencesChanged)
+    try await waitUntil { !self.hides.isEmpty }
+    #expect(hides == [.preferencesChanged])
+  }
 }
