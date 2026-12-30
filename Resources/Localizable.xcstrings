@@ -199,6 +199,28 @@
         }
       }
     },
+    "Allow access to menu bar settings.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "メニューバー設定へのアクセスを許可してください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请允许访问菜单栏设置。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "請允許取用選單列設定。"
+          }
+        }
+      }
+    },
     "Applies to current and future apps": {
       "localizations": {
         "ja": {
@@ -1409,6 +1431,28 @@
         }
       }
     },
+    "Menu bar settings changed. Try again.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "メニューバー設定が変わりました。もう一度お試しください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "菜单栏设置已更改，请重试。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "選單列設定已變更，請再試一次。"
+          }
+        }
+      }
+    },
     "Minimize": {
       "localizations": {
         "ja": {
@@ -1779,6 +1823,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "請選取 com.apple.universalaccess.plist，允許 QuietAX 修改即時動態設定。"
+          }
+        }
+      }
+    },
+    "Select the Preferences folder inside com.apple.MenuBar.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "com.apple.MenuBar 内の Preferences フォルダを選択してください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请选择 com.apple.MenuBar 下的 Preferences 文件夹。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "請選擇 com.apple.MenuBar 下的 Preferences 資料夾。"
           }
         }
       }
@@ -2307,6 +2373,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "無法辨識即時動態設定的格式。"
+          }
+        }
+      }
+    },
+    "Unexpected menu bar settings format.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "メニューバー設定の形式が不明です。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "菜单栏设置格式异常。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "選單列設定格式異常。"
           }
         }
       }
