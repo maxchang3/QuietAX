@@ -9,24 +9,24 @@
 
 > **macOS 27.3 で追加された表示です。** Apple には早くシステム設定でオフにできるようにしてほしいところです。今の仕様は正直ひどすぎます。
 >
-> QuietAX は現実的な回避策として、数字付きのライブアクティビティをアプリごと（または一括）に非表示にし、単独のメニューバーアイコンが再表示された際も自動で隠します。アイコンは macOS が再作成した後に隠す仕組みのため、タイミングによっては一瞬見えることがあります。
+> 「すべて隠す」は終了後も有効です。新しいアプリの通知を残したい場合は「アプリごとに管理」を選びます。
 
 <table align="center">
   <tr>
     <th width="50%">メイン画面</th>
-    <th width="50%">初回ガイド</th>
+    <th width="50%">非表示の方法</th>
   </tr>
   <tr>
     <td align="center" valign="middle">
       <picture>
         <source media="(prefers-color-scheme: dark)" srcset="./assets/screenshots/ja/main-dark.png">
-        <img src="./assets/screenshots/ja/main-light.png" alt="ライブアクティビティとメニューバーアイコンを個別に設定できる QuietAX のメイン画面" width="380">
+        <img src="./assets/screenshots/ja/main-light.png" alt="すべて隠すを適用した状態" width="380">
       </picture>
     </td>
     <td align="center" valign="middle">
       <picture>
-        <source media="(prefers-color-scheme: dark)" srcset="./assets/screenshots/ja/guide-dark.png">
-        <img src="./assets/screenshots/ja/guide-light.png" alt="数字付きのカプセルと単独のアイコンの違いを説明する初回ガイド" width="380">
+        <source media="(prefers-color-scheme: dark)" srcset="./assets/screenshots/ja/modes-dark.png">
+        <img src="./assets/screenshots/ja/modes-light.png" alt="非表示の方法" width="380">
       </picture>
     </td>
   </tr>
@@ -52,21 +52,17 @@ brew install --cask maxchang3/tap/quietax
 
 ## 使い方
 
-アプリが **「システムとアプリの保護のオーバーライド」** の権限を使うと、macOS はメニューバーに2種類の表示を出します。表示を隠してもアプリの権限は変わりません。
+### すべて隠す
 
-| 表示 | 表示されるタイミング | QuietAX での操作 |
-| :--- | :--- | :--- |
-| **ライブアクティビティ**（数字付きのカプセル） | アプリが権限を使用している間 | アプリごとにオフ（**「アプリごとに管理…」**）または一括オフ（**「すべてのライブアクティビティをオフ」**） |
-| **メニューバーアイコン**（単独の小さなアイコン） | カプセルの終了後やオフ時に残る場合 | 自動で非表示（**「メニューバーアイコンを自動で隠す」**） |
+1. 「すべて隠す」を選び、「許可して隠す…」をクリックします。
+2. `com.apple.MenuBar` 内の選択済みの `Preferences` フォルダへのアクセスを許可します。メニューバーとコントロールセンターが再起動します。
+3. 適用後にウインドウを閉じると QuietAX は終了します。新しいアプリも対象になり、**信頼していないアプリの通知も隠れます**。
 
-### ライブアクティビティ
+アプリごとのライブアクティビティがオフになっていると、小さなアイコンが残る場合があります。QuietAX が確認の上で一時的にオンに戻します。「アプリごとに管理」に戻せば、以前の設定を引き継げます。
 
-コントロールセンターのフォルダ権限は不要です。初回変更時のみ、ファイル選択画面で `com.apple.universalaccess.plist` を選んで **「アクセスを許可」** をクリックします。
+### アプリごとに管理
 
-- **アプリごとに設定（推奨）**：**「アプリごとに管理…」** で信頼できるアプリのスイッチをオフにします。新しいアプリはデフォルトでオンです。
-- **一括オフ**：**「すべてのライブアクティビティをオフ」** をオンにすると、現在および今後検出されるアプリを対象にします（新しいアプリにも対応するため起動したままにしてください）。オフにするか **「個別設定に戻す」** を選ぶと、一括設定で隠したものだけが元に戻ります。
-
-> **注意**：全アプリでオフにすると、**信頼していないアプリ**のライブアクティビティ通知も非表示になります。メニューバーアイコンも隠している場合、権限の使用に気づけないことがあります。
+「非表示の方法」→「アプリごとに管理」→「アプリを選択…」を選びます。**オンにしたアプリの通知が隠れ**、新しいアプリでは通知が表示されます。初回変更時は `com.apple.universalaccess.plist` へのアクセスを許可してください。後から「アプリを管理…」で選び直せます。
 
 <p align="center">
   <picture>
@@ -75,36 +71,21 @@ brew install --cask maxchang3/tap/quietax
   </picture>
 </p>
 
-### メニューバーアイコン
+ライブアクティビティをオフにした後に小さなアイコンが残る場合は、「メニューバーアイコンを自動で隠す」を有効にし、コントロールセンターの設定へのアクセスを許可してください。**バックグラウンド常駐が必要なのはこの機能だけです。** スリープ復帰やロック解除時にアイコンが一瞬見えることがあります。必要に応じて「ログイン時に起動」も有効にできます。「すべて隠す」に戻すかメインスイッチをオフにすると、監視が停止し、ログイン項目も削除されます。
 
-メインウインドウで **「アクセスを許可…」** をクリックし、開いた画面で **「アクセスを許可」** を選びます。許可後は **「メニューバーアイコンを自動で隠す」** により、ロック解除や復帰・再作成後も自動で非表示にします。オフにすると再表示されます。
+### 復元とトラブルシューティング
 
-### バックグラウンド動作・アップデート・言語
-
-- **バックグラウンド動作**：どちらかのスイッチがオンならウインドウを閉じても動作を続けます。**QuietAX.app** をダブルクリックで再表示でき、必要に応じて **「ログイン時に起動」** を有効にします。
-- **アップデート**：初期設定で毎日確認します。バージョン横の更新ボタンまたは **「QuietAX」→「アップデートを確認…」** から手動確認でき、自動確認・自動インストールも **「QuietAX」** メニューで切り替えられます。Cask は `auto_updates true` のため `brew upgrade` ではスキップされます。Homebrew で更新する場合は自動確認をオフにし、`brew upgrade --cask maxchang3/tap/quietax` を実行してください。
-- **言語**：**「QuietAX」→「設定…」**（`⌘,`）からいつでも切り替えられます。初期設定は「システムに合わせる」で、変更は即座に反映されます。
-
-## トラブルシューティング
-
-メインウインドウの **「まだ表示されますか？」** を開き、表示されている項目に合わせて対処します。
-
-- **数字付きカプセルが消えない**：**「アプリごとに管理…」** でオンになっているアプリを確認し、変更後は macOS の反映を少し待ちます。
-- **小さなアイコンが消えない**：まず **「今回だけアイコンを隠す」** を試します。消えない場合は **「まだ表示されますか？」→「メニューバーを再起動…」** で `MenuBarAgent` を再起動し（自動実行はされず、ライブアクティビティには効きません）、戻ってから再度 **「今回だけアイコンを隠す」** を試してください。
-- **診断情報**：**「まだ表示されますか？」→「診断情報をコピー」** で設定と直近の操作結果をコピーできます（アプリ一覧やファイルパスは含まれません）。
-- **アンインストール前**：元に戻したい設定がある場合は、事前にスイッチをオフにするか個別設定を戻してください。
+- メインスイッチをオフにすると QuietAX の変更を元に戻せます（アンインストール前にも実行してください）。再度オンにすると前回の選択が復元されます。
+- 通知が残る場合は右上の「？」から説明の確認、メニューバーの再起動、診断情報のコピーができます（アプリ一覧やパスは含まれません）。
+- QuietAX メニューでアップデートを確認し、「設定…」（`⌘,`）で言語を変更できます。Homebrew で更新する場合は自動確認をオフにして `brew upgrade --cask maxchang3/tap/quietax` を実行します。
 
 ## 仕組み
 
-macOS はシステムエージェント `com.apple.accessibility.AXVisualSupportAgent` を通じて両方の表示を制御します。
+「すべて隠す」はメニューバーの `MenuBarDeniedLiveActivityBundleIDs` に `com.apple.accessibility.AXVisualSupportAgent` を追加します。新しいアプリを監視しなくても macOS が表示を制御します。非公開の設定のため、macOS の更新で動作が変わる可能性があります。
 
-1. **ライブアクティビティ**：`com.apple.universalaccess.plist` の `DisplayInUseState` を監視し、`libAccessibility` の非公開関数 `_AXAPIUsageSetLiveActivityHiddenForClient` でアプリごとに更新してシステムへ通知後、別プロセスの `defaults` で `APIUsageLiveActivityHiddenClients` を検証します。一括オフ時はロック解除時にも再確認します。
-2. **メニューバーアイコン**：`CurrentHost` に `NSStatusItem VisibleCC Item-0 = false` を設定（非表示処理時に `AnyHost` の `true` を `false` に戻す）し、`~/Library/Group Containers/group.com.apple.controlcenter/Library/Preferences/group.com.apple.controlcenter.plist` の `trackedApplications` を読み書きします。再作成時は既存の `isAllowed = false` が無視されるため、**表示後に `true → false` へ切り替える**ことで非表示にします。自動非表示をオフにすると `true` に戻ります。
-3. **自動非表示のトリガ**：ロック時にあらかじめ `isAllowed = true` にし、ロック解除後は最大 1.5 秒間 `AnyHost` が `true` になりロック画面が閉じるのを待ってから `false` を書き込みます。スリープ復帰、セッション再アクティブ化、Darwin 通知、設定ファイルの FSEvents、`MenuBarAgent` / `AXVisualSupportAgent` の起動にも反応します。
+「アプリごとに管理」は `_AXAPIUsageSetLiveActivityHiddenForClient` で対象アプリの設定を変更して検証します。アイコンの自動非表示はスリープ復帰やロック解除、アイコンの再作成を検出し、コントロールセンターの `trackedApplications` で `isAllowed` を切り替えます。
 
-> **既知の制限**：macOS がアイコンを再作成した後に設定を書き換えるため、描画前には防げず、タイミングによっては**一瞬だけ表示される**ことがあります。
-
-## 開発とビルド
+## 開発
 
 必要な環境：macOS 27.3 以降、Xcode、[XcodeGen](https://github.com/yonaskolb/XcodeGen)（`brew install xcodegen`）。
 
@@ -114,8 +95,9 @@ xcodebuild test -project QuietAX.xcodeproj -scheme QuietAX -destination 'platfor
 xcodebuild build -project QuietAX.xcodeproj -scheme QuietAX -configuration Release -destination 'platform=macOS' -derivedDataPath build
 ```
 
-Sparkle は Swift Package Manager で自動解決されます（Debug ビルドでは無効）。リリースワークフローでは `Info.plist` の `SUPublicEDKey` に対応する `SPARKLE_PRIVATE_KEY` で DMG と `appcast.xml` に署名します。
+自動更新には Sparkle を使用し、Swift Package Manager で管理されます（Debug ビルドでは無効）。リリース時は `Info.plist` の `SUPublicEDKey` に対応する `SPARKLE_PRIVATE_KEY` で DMG と `appcast.xml` に署名します。
 
 ## 謝辞
 
 - `trackedApplications` / `isAllowed` の仕組みは、Reddit の [u/NotProtonMac](https://www.reddit.com/user/NotProtonMac/) による[こちらのコメント](https://www.reddit.com/r/MacOS/s/d8dqqpZtZF)に基づいています（[u/JBMLHHT](https://www.reddit.com/user/JBMLHHT/) による初期の発見にも言及されています）。
+- メニューバーのフィルタは [BadgeFold](https://github.com/jmtecera/badgefold) および [Barely](https://github.com/max1874/barely) を参考にしました。
