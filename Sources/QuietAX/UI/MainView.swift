@@ -1,58 +1,200 @@
 import AppKit
-import Sparkle
 import SwiftUI
 
 struct Panel: View {
   @ObservedObject var model: PanelModel
-  let updater: SPUUpdater?
-  private enum Dialog: Int, Identifiable {
-    case help, apps
-    var id: Int { rawValue }
-  }
-
-  @State private var dialog: Dialog?
-  @State private var confirmingLiveActivityDisable = false
 
   var body: some View {
     VStack(spacing: 0) {
-      Group {
-        if model.installNeedsMove {
-          moveView
-        } else if model.showingGuide {
-          IndicatorGuide(continueAction: model.finishGuide)
-        } else {
-          mainView
+      if model.installNeedsMove {
+        moveView.padding(20)
+      } else {
+        VStack(spacing: 0) {
+          MenuBarPreview(model: model)
+          Toggle(isOn: Binding(get: { model.enabled }, set: { model.setEnabled($0) })) {
+            HStack {
+              Text("Hide Menu Bar Alerts").font(.system(size: 15, weight: .semibold))
+              if model.choosing {
+                Text(model.pending == .apps ? "Choose Apps" : "Pending")
+                  .font(.caption).foregroundStyle(.orange)
+              }
+            }.frame(maxWidth: .infinity, alignment: .leading)
+          }
+          .toggleStyle(.switch).padding(.vertical, 16)
+          if model.enabled { options }
         }
-      }
-      .padding(20)
-
-      if !model.installNeedsMove && !model.showingGuide {
+        .padding(.horizontal, 19).padding(.top, 8)
+        .disabled(model.busy)
         Divider()
-        PanelFooter(updater: updater, showGuide: model.showGuide)
-          .padding(.horizontal, 20)
-          .padding(.vertical, 6)
+        footer.padding(.horizontal, 19).padding(.vertical, 12)
           .background(.quaternary.opacity(0.4))
       }
     }
-    .fixedSize(horizontal: false, vertical: true)
-    .frame(width: 376)
-    .sheet(item: $dialog) { page in
-      switch page {
-      case .apps: ActivityAppsView(model: model)
-      case .help: IndicatorHelp(model: model) { dialog = .apps }
-      }
+    .frame(width: 410).fixedSize(horizontal: false, vertical: true)
+    .toolbar {
+      ToolbarItem(placement: .automatic) {
+        Button {
+          model.showingHelp = true
+        } label: {
+          Image(systemName: "questionmark.circle")
+        }
+        .help("Help").disabled(model.installNeedsMove)
+      }.sharedBackgroundVisibility(.hidden)
     }
-    .sheet(isPresented: $model.showingSettings) {
-      LanguageSettings(model: model)
-    }
+    .sheet(isPresented: $model.showingApps) { ActivityAppsView(model: model) }
+    .sheet(isPresented: $model.showingHelp) { IndicatorHelp(model: model) }
+    .sheet(isPresented: $model.showingSettings) { LanguageSettings(model: model) }
     .environment(\.locale, Locale(identifier: model.language.identifier))
   }
 
-  private func errorText(_ message: String) -> some View {
-    Text(message)
-      .font(.caption)
-      .foregroundStyle(.orange)
-      .fixedSize(horizontal: false, vertical: true)
+  @ViewBuilder private var options: some View {
+    Divider()
+    if !model.choosing {
+      disclosure(
+        "Hiding Mode",
+        detail: model.expanded
+          ? L("Collapse")
+          : model.state.mode == .all ? L("Hide All") : L("Manage by App"),
+        icon: model.expanded ? "chevron.up" : "chevron.down", action: model.toggleOptions)
+    }
+    if model.expanded {
+      Picker(
+        "Hiding Mode",
+        selection: Binding(
+          get: { model.pending ?? model.state.mode }, set: model.choose)
+      ) {
+        choice("Hide All", "Includes new apps. No background process needed.").tag(HidingMode.all)
+        choice("Manage by App", "A small icon may remain. Auto-hide runs in the background.")
+          .tag(HidingMode.apps)
+      }
+      .labelsHidden().pickerStyle(.radioGroup)
+      .frame(maxWidth: .infinity, alignment: .leading)
+      .padding(.vertical, 12).padding(.leading, 12)
+    } else if model.state.mode == .apps {
+      if !model.requestingIcon {
+        Divider()
+        disclosure(
+          "Manage Apps…",
+          detail: String(format: L("Hidden: %lld"), Int64(model.state.selected.count)),
+          icon: "chevron.right"
+        ) { model.showingApps = true }
+        Divider()
+      }
+      Toggle(isOn: Binding(get: { model.autoHideEnabled }, set: { model.setAutoHide($0) })) {
+        HStack {
+          ProtectionIcon().frame(width: 17, height: 17)
+          Text("Auto-Hide Menu Bar Icon")
+        }.frame(maxWidth: .infinity, alignment: .leading)
+      }
+      .toggleStyle(.switch).controlSize(.small).padding(.vertical, 10)
+      if model.state.autoHide {
+        VStack(alignment: .leading, spacing: 6) {
+          Text("The icon may briefly appear on wake or unlock.")
+            .font(.caption).foregroundStyle(.secondary)
+          Toggle(
+            "Launch at Login",
+            isOn: Binding(get: { model.launchAtLogin }, set: model.setLaunchAtLogin)
+          )
+          .toggleStyle(.checkbox)
+        }.frame(maxWidth: .infinity, alignment: .leading).padding(.leading, 26).padding(.bottom, 12)
+      }
+    }
+  }
+
+  private func choice(_ title: LocalizedStringKey, _ detail: LocalizedStringKey) -> some View {
+    VStack(alignment: .leading, spacing: 3) {
+      Text(title).fontWeight(.medium)
+      Text(detail).font(.callout).foregroundStyle(.secondary).fixedSize(
+        horizontal: false, vertical: true)
+    }.padding(.vertical, 5)
+  }
+
+  private func disclosure(
+    _ title: LocalizedStringKey, detail: String, icon: String,
+    action: @escaping () -> Void
+  ) -> some View {
+    Button(action: action) {
+      HStack {
+        Text(title).fontWeight(.medium)
+        Spacer()
+        Text(verbatim: detail).foregroundStyle(.secondary)
+        Image(systemName: icon).font(.caption.bold()).foregroundStyle(.secondary)
+      }.frame(minHeight: 41).contentShape(Rectangle())
+    }.buttonStyle(.plain)
+  }
+
+  @ViewBuilder private var footer: some View {
+    if model.busy {
+      HStack {
+        ProgressView().controlSize(.small)
+        Text("Applying settings…").foregroundStyle(.secondary)
+        Spacer()
+      }
+    } else if model.choosing {
+      VStack(alignment: .leading, spacing: 10) {
+        if let error = model.error {
+          Text(verbatim: error).foregroundStyle(.orange)
+        } else if model.requestingIcon {
+          Text("Auto-hide needs Control Center access and runs in the background.")
+        } else if model.pending == .apps {
+          Text("New apps show alerts by default.")
+        } else if !model.conflicts.isEmpty {
+          Text(
+            "Turn Live Activities back on temporarily to avoid the small icon? Your choices will be restored."
+          )
+        } else {
+          Text("This also hides alerts for apps you don’t trust.")
+          if model.state.mode == .apps {
+            Text("Your app choices will be restored when you switch back.")
+          }
+        }
+        HStack {
+          Spacer()
+          Button("Cancel") { model.cancel() }.keyboardShortcut(.cancelAction)
+          Button(confirmTitle) { model.confirm() }
+            .buttonStyle(.borderedProminent).keyboardShortcut(.defaultAction)
+        }
+      }.font(.callout)
+    } else {
+      HStack {
+        if let error = model.error {
+          Text(verbatim: error).foregroundStyle(.orange)
+          Spacer()
+          if model.refreshFailed {
+            Button("Restart Menu Bar…") { model.showingHelp = true }
+          } else {
+            Button("Recheck") { model.recheck() }
+          }
+        } else if model.state.mode == .off {
+          Text(
+            "Only hides System & App Protection Override alerts. App permissions stay unchanged."
+          )
+          .foregroundStyle(.secondary)
+          Spacer(minLength: 0)
+        } else {
+          Image(systemName: "checkmark.circle").foregroundStyle(
+            model.monitoring ? Color.accentColor : .green)
+          Text(
+            model.monitoring
+              ? "Keeps running when the window closes." : "Applied. You can quit QuietAX."
+          )
+          .foregroundStyle(.secondary)
+          Spacer()
+          if model.monitoring {
+            Button("Quit QuietAX") { NSApp.terminate(nil) }
+          } else {
+            Button("Still Visible?") { model.showingHelp = true }.buttonStyle(.link)
+          }
+        }
+      }.font(.callout)
+    }
+  }
+
+  private var confirmTitle: LocalizedStringKey {
+    if model.requestingIcon { return "Allow & Enable…" }
+    if model.pending == .apps { return "Choose Apps…" }
+    if !model.conflicts.isEmpty { return "Restore & Hide…" }
+    return model.settings.menu.grant.isActive ? "Hide All" : "Allow & Hide…"
   }
 
   private var moveView: some View {
@@ -73,232 +215,8 @@ struct Panel: View {
     }
   }
 
-  private var chooseFolderButton: some View {
-    Button("Grant Access…") {
-      if let folder = model.preferences.chooseFolder() {
-        model.authorizeFolder(folder)
-      }
-    }
-    .disabled(model.busy)
-  }
-
-  private var mainView: some View {
-    VStack(alignment: .leading, spacing: 12) {
-      VStack(alignment: .leading, spacing: 4) {
-        liveActivityToggle
-        Button("Manage Apps…") { dialog = .apps }
-          .buttonStyle(.link)
-          .font(.callout)
-          .padding(.leading, 64)
-          .disabled(model.changingLiveActivity)
-      }
-      if let error = model.liveActivityError {
-        errorText(error)
-        if model.liveActivityDisabled {
-          Button("Allow Access…") { model.setLiveActivityDisabled(true) }
-            .buttonStyle(.link)
-            .disabled(model.changingLiveActivity)
-        }
-      }
-
-      Divider()
-
-      if model.showsAccessGuide {
-        IndicatorRow(
-          .icon, title: "Menu Bar Icon",
-          detail:
-            "Grant access to hide this icon automatically. Click Allow Access in the window that opens."
-        )
-        if let error = model.folderError { errorText(error) }
-      } else {
-        Toggle(
-          isOn: Binding(
-            get: { model.autoHide },
-            set: { model.setAutoHide($0, applyNow: true) })
-        ) {
-          IndicatorRow(
-            .icon, title: "Auto-Hide Menu Bar Icon",
-            detail: "Hides on unlock or icon recreation")
-        }
-        .toggleStyle(.switch)
-        .disabled(!model.report.ready || model.busy)
-
-        if model.report.failed { errorText(model.report.detail) }
-      }
-
-      HStack {
-        Button("Still Visible?") { dialog = .help }
-          .buttonStyle(.link)
-        Spacer()
-        if model.busy || model.changingLiveActivity { ProgressView().controlSize(.small) }
-        if model.showsAccessGuide {
-          chooseFolderButton.buttonStyle(.borderedProminent)
-        } else if model.report.ready {
-          Button("Hide Icon Once") { model.start(.hide(.manual)) }
-            .disabled(model.busy)
-        } else {
-          Button("Recheck") { model.start(.check) }
-            .disabled(model.busy)
-        }
-      }
-
-      Divider()
-
-      HStack {
-        Toggle(
-          "Launch at Login",
-          isOn: Binding(
-            get: { model.launchAtLogin },
-            set: { model.setLaunchAtLogin($0) })
-        )
-        .toggleStyle(.checkbox)
-        Spacer()
-        Button("Quit") { NSApp.terminate(nil) }
-      }
-      if let error = model.loginItemError { errorText(error) }
-    }
-  }
-
-  private var liveActivityToggle: some View {
-    Toggle(
-      isOn: Binding(
-        get: { model.liveActivityDisabled },
-        set: { disabled in
-          if disabled {
-            confirmingLiveActivityDisable = true
-          } else {
-            model.setLiveActivityDisabled(false)
-          }
-        })
-    ) {
-      IndicatorRow(
-        .activity, title: "Turn Off All Live Activities",
-        detail: "Applies to current and future apps")
-    }
-    .toggleStyle(.switch)
-    .disabled(model.changingLiveActivity)
-    .alert("Turn off Live Activities for all apps?", isPresented: $confirmingLiveActivityDisable) {
-      Button("Cancel", role: .cancel) {}
-      Button("Manage Apps…") { dialog = .apps }
-      Button("Turn Off for All Apps", role: .destructive) {
-        model.setLiveActivityDisabled(true)
-      }
-    } message: {
-      Text(
-        "This hides System & App Protection Override Live Activities even for apps you don’t trust. Use Manage Apps to hide alerts only for trusted apps."
-      )
-    }
-  }
-
   private func revealApp() {
     NSWorkspace.shared.activateFileViewerSelecting([Bundle.main.bundleURL])
-  }
-}
-
-struct ActivityAppsView: View {
-  @ObservedObject var model: PanelModel
-  @Environment(\.dismiss) private var dismiss
-
-  var body: some View {
-    VStack(alignment: .leading, spacing: 12) {
-      Text("Show Live Activities").font(.headline)
-      if model.liveActivityDisabled {
-        Text("All apps are hidden. Switch back to restore your per-app settings.")
-          .font(.callout).foregroundStyle(.secondary)
-        Button("Use Per-App Settings") { model.setLiveActivityDisabled(false) }
-          .disabled(model.changingLiveActivity)
-      } else if let apps = model.activityApps, apps.contains(where: \.isDetected),
-        !apps.contains(where: { $0.isDetected && $0.isShown })
-      {
-        Text("Alerts are off for every detected app. Turn one on to allow the Live Activity.")
-          .font(.callout).foregroundStyle(.secondary)
-      } else {
-        Text(
-          "Turn off a switch to hide that app’s pill. New apps are on by default—only hide trusted apps."
-        )
-        .font(.callout).foregroundStyle(.secondary)
-      }
-
-      if let error = model.appListError {
-        Text(error).foregroundStyle(.orange)
-        Button("Recheck") { model.reloadActivityApps() }
-      } else if let apps = model.activityApps {
-        if apps.isEmpty {
-          Text("No apps detected yet.").foregroundStyle(.secondary)
-            .frame(maxWidth: .infinity, minHeight: 80)
-        } else {
-          ScrollView {
-            VStack(alignment: .leading, spacing: 12) {
-              appSection("Detected Apps", apps: apps.filter(\.isDetected))
-              appSection("Hidden (Inactive)", apps: apps.filter { !$0.isDetected })
-            }
-            .padding(.trailing, 8)
-          }
-          .frame(height: 280)
-          .disabled(model.liveActivityDisabled || model.changingLiveActivity)
-        }
-      } else {
-        ProgressView().frame(maxWidth: .infinity, minHeight: 280)
-      }
-
-      if let error = model.liveActivityError {
-        Text(error).font(.caption).foregroundStyle(.orange)
-      }
-      HStack {
-        if model.changingLiveActivity { ProgressView().controlSize(.small) }
-        Spacer()
-        Button("Done") { dismiss() }
-          .keyboardShortcut(.defaultAction)
-          .disabled(model.changingLiveActivity)
-      }
-    }
-    .padding(20)
-    .frame(width: 376)
-    .fixedSize(horizontal: false, vertical: true)
-    .interactiveDismissDisabled(model.changingLiveActivity)
-    .onAppear { model.openActivityApps() }
-    .onDisappear { model.closeActivityApps() }
-  }
-
-  @ViewBuilder
-  private func appSection(_ title: LocalizedStringKey, apps: [LiveActivityApp]) -> some View {
-    if !apps.isEmpty {
-      VStack(alignment: .leading, spacing: 0) {
-        Text(title).font(.caption).fontWeight(.semibold).foregroundStyle(.secondary)
-          .accessibilityAddTraits(.isHeader)
-          .padding(.bottom, 4)
-        ForEach(apps) { app in
-          if app.id != apps.first?.id { Divider().padding(.leading, 36) }
-          Toggle(
-            isOn: Binding(
-              get: { app.isShown },
-              set: { model.setActivityShown($0, for: app.id) })
-          ) {
-            HStack(spacing: 8) {
-              if let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: app.id) {
-                Image(nsImage: NSWorkspace.shared.icon(forFile: url.path))
-                  .resizable().frame(width: 28, height: 28).accessibilityHidden(true)
-              } else {
-                Image(systemName: "app.dashed").font(.title2).foregroundStyle(.secondary)
-                  .frame(width: 28, height: 28).accessibilityHidden(true)
-              }
-              VStack(alignment: .leading, spacing: 2) {
-                Text(verbatim: app.name).fontWeight(.medium)
-                if app.name != app.id {
-                  Text(verbatim: app.id).font(.caption).foregroundStyle(.secondary)
-                }
-              }
-              .lineLimit(1).truncationMode(.middle)
-              .help(app.id)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-          }
-          .toggleStyle(.switch)
-          .controlSize(.small)
-          .padding(.vertical, 8)
-        }
-      }
-    }
   }
 }
 
@@ -328,44 +246,68 @@ struct LanguageSettings: View {
   }
 }
 
-private struct PanelFooter: View {
-  let updater: SPUUpdater?
-  let showGuide: () -> Void
-  @State private var canCheck = false
-
+struct ActivityAppsView: View {
+  @ObservedObject var model: PanelModel
+  @Environment(\.dismiss) private var dismiss
   var body: some View {
-    HStack(spacing: 5) {
-      if let updater {
-        Button {
-          updater.checkForUpdates()
-        } label: {
-          Image(systemName: "arrow.triangle.2.circlepath")
-            .frame(width: 24, height: 24)
-            .contentShape(Rectangle())
+    VStack(alignment: .leading, spacing: 12) {
+      Text("Hide Alerts for These Apps").font(.headline)
+      Text("Turn on hiding only for trusted apps. New apps show alerts by default.")
+        .foregroundStyle(.secondary).font(.callout)
+      if let error = model.appListError {
+        Text(verbatim: error).foregroundStyle(.orange)
+        Button("Recheck") { model.openActivityApps() }
+      } else if let apps = model.activityApps {
+        if apps.isEmpty {
+          Text("No apps detected yet.").foregroundStyle(.secondary)
+        } else {
+          ScrollView {
+            ForEach(apps) { app in
+              Toggle(
+                isOn: Binding(
+                  get: { model.selection.contains(app.id) },
+                  set: {
+                    if $0 { model.selection.insert(app.id) } else { model.selection.remove(app.id) }
+                  })
+              ) {
+                HStack(spacing: 8) {
+                  if let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: app.id) {
+                    Image(nsImage: NSWorkspace.shared.icon(forFile: url.path))
+                      .resizable().frame(width: 26, height: 26).accessibilityHidden(true)
+                  } else {
+                    Image(systemName: "app.dashed").frame(width: 26, height: 26)
+                  }
+                  VStack(alignment: .leading, spacing: 2) {
+                    Text(verbatim: app.name).fontWeight(.medium)
+                    if app.name != app.id {
+                      Text(verbatim: app.id).font(.caption).foregroundStyle(.secondary)
+                    }
+                  }.lineLimit(1).truncationMode(.middle).help(app.id)
+                }.frame(maxWidth: .infinity, alignment: .leading)
+              }.toggleStyle(.switch).controlSize(.small).frame(height: 42).padding(.trailing, 10)
+            }
+          }.frame(height: min(270, CGFloat(apps.count) * 51))
         }
-        .help("Check for Updates…")
-        .accessibilityLabel("Check for Updates…")
-        .disabled(!canCheck)
-        .onReceive(updater.publisher(for: \.canCheckForUpdates)) { canCheck = $0 }
+      } else {
+        ProgressView().controlSize(.small)
       }
-      if let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString")
-        as? String, !version.isEmpty
-      {
-        Text(verbatim: "v\(version)")
-          .font(.callout)
-          .monospacedDigit()
+      if let error = model.error { Text(verbatim: error).foregroundStyle(.orange) }
+      HStack {
+        if model.busy { ProgressView().controlSize(.small) }
+        Spacer()
+        Button("Cancel") { dismiss() }.keyboardShortcut(.cancelAction)
+        Button(actionTitle) { model.saveApps() }.keyboardShortcut(.defaultAction)
+          .disabled(
+            model.activityApps == nil || (model.selection.isEmpty && model.state.mode != .apps))
       }
-      Spacer()
-      Button(action: showGuide) {
-        Image(systemName: "questionmark.circle")
-          .frame(width: 24, height: 24)
-          .contentShape(Rectangle())
-      }
-      .help("Menu Bar Guide")
-      .accessibilityLabel("Menu Bar Guide")
     }
-    .font(.system(size: 15))
-    .foregroundStyle(.secondary)
-    .buttonStyle(.plain)
+    .padding(20).frame(width: 390).fixedSize(horizontal: false, vertical: true)
+    .disabled(model.busy).interactiveDismissDisabled(model.busy)
+    .onAppear { model.openActivityApps() }
+    .onDisappear { model.dismissActivityApps() }
+  }
+  private var actionTitle: LocalizedStringKey {
+    if model.selection.isEmpty && model.state.mode == .apps { return "Turn Off Hiding" }
+    return model.settings.activities.grant.isActive ? "Done" : "Allow & Hide…"
   }
 }

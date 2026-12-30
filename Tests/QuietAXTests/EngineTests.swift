@@ -44,7 +44,7 @@ struct EngineTests {
     store.autosave = nil
     let engine = Engine(store, cycleSettle: 0)
     #expect(engine.run(.hide(.manual)).ready)
-    #expect(engine.run(.show).ready)
+    #expect(engine.run(.restore(IconSettings(allowed: true, current: nil, autosave: nil))).ready)
     #expect(store.autosaveWrites.isEmpty)
   }
 
@@ -75,7 +75,7 @@ struct EngineTests {
     let store = try MemoryStore()
     let engine = Engine(store)
     for _ in 0..<2 {
-      let report = engine.run(.show)
+      let report = engine.run(.restore(IconSettings(allowed: true, current: nil, autosave: nil)))
       #expect(report.ready && !report.failed)
       #expect(store.table.allowed == true && store.visibility == nil)
     }
@@ -128,7 +128,7 @@ struct EngineTests {
     let store = try MemoryStore()
     store.blocked = .write
     let report = Engine(store, cycleSettle: 0).run(.hide(.manual))
-    #expect(report.failed && report.accessIssue == .write)
+    #expect(report.failed && report.detail == AccessIssue.write.localizedDescription)
     #expect(store.allowedWrites.isEmpty && store.hostWrites.isEmpty)
   }
 
@@ -136,5 +136,34 @@ struct EngineTests {
     let rows = try menuTable(allowed: false).entries
     #expect(throws: Problem.self) { try Table(binary(rows + rows)) }
     #expect(throws: Problem.self) { try Table(binary([rows[0], ["isAllowed": 1]])) }
+  }
+}
+
+extension EngineTests {
+  @Test(arguments: [nil, true, false] as [Bool?])
+  func restorePreservesOriginalIconChoiceAndOtherApplications(_ allowed: Bool?) throws {
+    let store = try MemoryStore(allowed: allowed, host: true)
+    store.autosave = true
+    let engine = Engine(store, cycleSettle: 0)
+    let before = try engine.iconSettings()
+    #expect(engine.run(.hide(.toggle)).ready)
+    store.table = try menuTable(allowed: false, otherAllowed: false)
+    #expect(engine.run(.restore(before)).ready)
+    #expect(try engine.iconSettings() == before)
+    #expect(try store.table.matches(menuTable(allowed: allowed, otherAllowed: false)))
+  }
+
+  @Test func restoreAllowsRemovingOnlyTrackedApplication() throws {
+    let onlyAgent = try Table(
+      binary([
+        target,
+        ["location": target, "isAllowed": false, "menuItemLocations": [target]],
+      ]))
+    let store = try MemoryStore(allowed: false)
+    store.table = onlyAgent
+    let report = Engine(store, cycleSettle: 0)
+      .run(.restore(IconSettings(allowed: nil, current: nil, autosave: nil)))
+    #expect(report.ready && !report.failed)
+    #expect(store.table.entries.isEmpty && store.table.allowed == nil)
   }
 }

@@ -1,165 +1,83 @@
+import AppKit
 import SwiftUI
 
-struct IndicatorRow: View {
-  enum Indicator {
-    case activity, icon
-  }
-
-  let indicator: Indicator
-  let title: LocalizedStringKey
-  let detail: LocalizedStringKey
-
-  init(_ indicator: Indicator, title: LocalizedStringKey, detail: LocalizedStringKey) {
-    self.indicator = indicator
-    self.title = title
-    self.detail = detail
+struct MenuBarPreview: View {
+  @ObservedObject var model: PanelModel
+  // This is an illustration with three example apps, not a live process count.
+  private var sampleCount: Int {
+    switch model.state.mode {
+    case .off: return 3
+    case .all: return 0
+    case .apps: return max(0, 3 - model.state.selected.count)
+    }
   }
 
   var body: some View {
-    HStack(spacing: 10) {
-      Group {
-        switch indicator {
-        case .activity:
-          HStack(spacing: 7) {
-            ProtectionIcon()
-              .frame(width: 16, height: 16)
-              .foregroundStyle(Color(red: 0.05, green: 0.56, blue: 1))
-            Text(verbatim: "5").fontWeight(.semibold).foregroundStyle(.white)
-          }
-          .padding(.horizontal, 9)
-          .frame(height: 24)
-          .background(Color(red: 0.08, green: 0.12, blue: 0.21), in: Capsule())
-        case .icon:
-          ProtectionIcon().frame(width: 20, height: 20)
-        }
+    HStack(spacing: 13) {
+      Spacer()
+      if sampleCount > 0 {
+        HStack(spacing: 5) {
+          ProtectionIcon().frame(width: 16, height: 16).foregroundStyle(Color.blue)
+          Text(verbatim: String(sampleCount)).fontWeight(.semibold)
+        }.padding(.horizontal, 9).frame(height: 23).background(
+          Color.black.opacity(0.72), in: Capsule())
+      } else if model.state.mode == .apps && !model.state.autoHide {
+        ProtectionIcon().frame(width: 17, height: 17)
       }
-      .frame(width: 54)
-      .accessibilityHidden(true)
-      VStack(alignment: .leading, spacing: 3) {
-        Text(title).fontWeight(.medium)
-        Text(detail).font(.callout).foregroundStyle(.secondary)
-      }
-      .fixedSize(horizontal: false, vertical: true)
+      Image(systemName: "battery.75percent")
+      Image(systemName: "wifi")
+      Image(systemName: "magnifyingglass")
+      Image(systemName: "switch.2")
+      Text(verbatim: "9:41").fontWeight(.medium)
     }
-    .frame(maxWidth: .infinity, alignment: .leading)
-  }
-}
-
-struct IndicatorGuide: View {
-  let continueAction: () -> Void
-
-  var body: some View {
-    VStack(alignment: .leading, spacing: 16) {
-      VStack(alignment: .leading, spacing: 7) {
-        Text("Two menu bar indicators").font(.title2.bold())
-        Text(
-          "When apps use System & App Protection Override, macOS can show two menu bar indicators."
-        )
-        .foregroundStyle(.secondary)
-      }
-
-      Divider()
-
-      IndicatorRow(
-        .activity, title: "Live Activity",
-        detail: "A numbered pill showing active apps. Turn it off per app or for all apps."
-      )
-      IndicatorRow(
-        .icon, title: "Menu Bar Icon",
-        detail:
-          "A standalone icon that can appear when Live Activities are off. Grant access to auto-hide it."
-      )
-
-      Divider()
-
-      Label {
-        Text(
-          "Hiding an indicator does not change app permissions. Only hide alerts for apps you trust."
-        )
-        .font(.callout)
-        .foregroundStyle(.secondary)
-      } icon: {
-        Image(systemName: "hand.raised").foregroundStyle(.secondary)
-      }
-
-      HStack {
-        Spacer()
-        Button("Get Started", action: continueAction)
-          .keyboardShortcut(.defaultAction)
-          .buttonStyle(.borderedProminent)
-      }
-    }
-    .fixedSize(horizontal: false, vertical: true)
+    .foregroundStyle(.white).padding(.horizontal, 14).frame(height: 38)
+    .background(
+      LinearGradient(
+        colors: [
+          Color(red: 0.29, green: 0.4, blue: 0.65), Color(red: 0.39, green: 0.47, blue: 0.7),
+          Color(red: 0.22, green: 0.29, blue: 0.5),
+        ], startPoint: .leading, endPoint: .trailing), in: RoundedRectangle(cornerRadius: 10)
+    )
+    .accessibilityElement(children: .ignore).accessibilityLabel("Menu Bar Preview")
   }
 }
 
 struct IndicatorHelp: View {
   @ObservedObject var model: PanelModel
-  let manageApps: () -> Void
   @Environment(\.dismiss) private var dismiss
-  @State private var confirmingMenuBarRestart = false
-  @State private var copying = false
   @State private var copied = false
+  @State private var copying = false
   @State private var copyFailed = false
-
+  @State private var confirming = false
   var body: some View {
-    VStack(alignment: .leading, spacing: 14) {
-      Text("Which indicator is still visible?").font(.headline)
-      VStack(alignment: .leading, spacing: 8) {
-        IndicatorRow(
-          .activity, title: "Live Activity",
-          detail:
-            "Check which apps can still show alerts. After a change, give macOS a moment to refresh."
-        )
-        Button("Manage Apps…", action: manageApps)
-          .controlSize(.small)
-          .disabled(model.changingLiveActivity)
-          .padding(.leading, 64)
+    VStack(alignment: .leading, spacing: 12) {
+      Text("Live Activity").font(.headline)
+      Text(
+        "The number counts apps using System & App Protection Override. Hiding alerts does not change permissions."
+      )
+      Text("Menu Bar Icon").font(.headline)
+      Text(
+        "If an app’s Live Activity is off, macOS can show a small icon instead. Turn it back on in System Settings or use auto-hide in Manage by App."
+      )
+      if model.monitoring {
+        Button("Hide Icon Once") { model.hideIcon(.manual) }.disabled(model.busy)
       }
-
-      Divider()
-
-      VStack(alignment: .leading, spacing: 8) {
-        if model.report.ready {
-          IndicatorRow(
-            .icon, title: "Menu Bar Icon",
-            detail:
-              "Try hiding the icon once. If it stays visible, restart the menu bar and try again.")
-          HStack {
-            Button("Hide Icon Once") { model.start(.hide(.manual)) }
-            Button("Restart Menu Bar…") { confirmingMenuBarRestart = true }
-          }
-          .controlSize(.small)
-          .disabled(model.busy)
-          .padding(.leading, 64)
-        } else {
-          IndicatorRow(
-            .icon, title: "Menu Bar Icon",
-            detail: "Finish setting up the menu bar icon in the main window first.")
-        }
-        if let error = model.menuBarRestartError {
-          Text(error).font(.caption).foregroundStyle(.orange)
-        }
-      }
+      Button("Restart Menu Bar…") { confirming = true }.disabled(model.busy)
+      if let error = model.error { Text(verbatim: error).foregroundStyle(.orange) }
       Divider()
       HStack {
         copyButton.buttonStyle(.link)
         Spacer()
-        if model.busy { ProgressView().controlSize(.small) }
         Button("Done") { dismiss() }.keyboardShortcut(.defaultAction)
       }
     }
-    .padding(20)
-    .frame(width: 392)
-    .fixedSize(horizontal: false, vertical: true)
+    .padding(20).frame(width: 392).fixedSize(horizontal: false, vertical: true)
     .alert("Couldn't copy diagnostics", isPresented: $copyFailed) {}
-    .alert("Restart the menu bar?", isPresented: $confirmingMenuBarRestart) {
+    .alert("Restart the menu bar?", isPresented: $confirming) {
       Button("Cancel", role: .cancel) {}
-      Button("Restart Menu Bar", role: .destructive) {
-        model.restartMenuBar(using: MenuBar.restart)
-      }
+      Button("Restart Menu Bar", role: .destructive) { model.restartMenuBar() }
     } message: {
-      Text("All menu bar icons may briefly disappear. This won’t hide Live Activities.")
+      Text("The menu bar and Control Center will briefly restart.")
     }
   }
 
@@ -184,7 +102,7 @@ struct IndicatorHelp: View {
 }
 
 // The same layered cursor as the banner, shared by both menu bar examples.
-private struct ProtectionIcon: Shape {
+struct ProtectionIcon: Shape {
   func path(in rect: CGRect) -> Path {
     var path = Path()
     path.addLines([

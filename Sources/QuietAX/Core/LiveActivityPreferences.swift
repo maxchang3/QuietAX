@@ -10,19 +10,25 @@ struct LiveActivityApp: Identifiable, Equatable {
 }
 
 final class LiveActivityPreferences {
-  private static let managedKey = "managedLiveActivityClients"
-  private static let restoreKey = "restoreLiveActivityClients"
+  private static let originalsKey = "originalActivityVisibility"
   private static let hiddenKey = "APIUsageLiveActivityHiddenClients"
   private let defaults: UserDefaults
   private let read: () throws -> [String: Any]
   private let requestRefresh: () -> Void
   private let setHidden: (String, Bool) throws -> Void
   let grant: PreferencesGrant
-  let observer: PreferencesFileObserver
 
-  // A missing list means off. An empty list still watches for the first app.
-  var isEnabled: Bool { defaults.object(forKey: Self.managedKey) != nil }
-  var needsRestore: Bool { isEnabled && defaults.bool(forKey: Self.restoreKey) }
+  // Only remember clients we actually changed. Never replace the system array.
+  var originals: [String: Bool] {
+    get { defaults.dictionary(forKey: Self.originalsKey) as? [String: Bool] ?? [:] }
+    set {
+      if newValue.isEmpty {
+        defaults.removeObject(forKey: Self.originalsKey)
+      } else {
+        defaults.set(newValue, forKey: Self.originalsKey)
+      }
+    }
+  }
 
   convenience init(defaults: UserDefaults = .standard) {
     let file = FileManager.default.homeDirectoryForCurrentUser
@@ -58,7 +64,6 @@ final class LiveActivityPreferences {
     self.requestRefresh = requestRefresh
     self.setHidden = setHidden
     grant = PreferencesGrant(url: file, key: "liveActivityFileBookmark", defaults: defaults)
-    observer = PreferencesFileObserver(file: file)
   }
 
   @MainActor
@@ -135,17 +140,13 @@ final class LiveActivityPreferences {
     return names
   }
 
-  func apps(keeping previous: [LiveActivityApp] = []) throws -> [LiveActivityApp] {
+  func apps(including remembered: Set<String> = []) throws -> [LiveActivityApp] {
     let values = try read()
     let names = try Self.clientNames(in: values)
     let hidden = try hiddenClients(values)
-    // Keep a newly shown, inactive app in the sheet so the change can be reversed.
-    let previousNames = Dictionary(uniqueKeysWithValues: previous.map { ($0.id, $0.name) })
-    return Set(names.keys).union(hidden).union(previousNames.keys).map { id in
+    return Set(names.keys).union(hidden).union(remembered).map { id in
       var name = names[id] ?? ""
-      if name.isEmpty {
-        name = previousNames[id] ?? Self.displayName(for: id)
-      }
+      if name.isEmpty { name = Self.displayName(for: id) }
       return LiveActivityApp(
         id: id, name: name, isShown: !hidden.contains(id),
         isDetected: names[id] != nil)
@@ -166,11 +167,29 @@ final class LiveActivityPreferences {
     return url.deletingPathExtension().lastPathComponent
   }
 
-  func setShown(_ shown: Bool, for id: String) throws {
-    guard !isEnabled else { throw Problem(L("Switch to per-app settings to make changes.")) }
+  func hiddenClients() throws -> Set<String> { try hiddenClients(read()) }
+
+  // Persist the inverse before the first setter call so a partial write is recoverable.
+  func apply(_ changes: [String: Bool]) throws {
+    guard !changes.isEmpty else { return }
     guard grant.isActive else { throw Problem(L("Allow access to Live Activity settings.")) }
-    guard try hiddenClients(read()).contains(id) == shown else { return }
-    try write([id], hidden: !shown)
+    let current = try hiddenClients()
+    let edits = changes.filter { current.contains($0.key) != $0.value }
+    var saved = originals
+    for id in edits.keys where saved[id] == nil { saved[id] = current.contains(id) }
+    originals = saved
+    do {
+      for hidden in [false, true] {
+        let ids = Set(edits.filter { $0.value == hidden }.keys)
+        if !ids.isEmpty { try write(ids, hidden: hidden) }
+      }
+    } catch {
+      if let persisted = try? hiddenClients() {
+        originals = saved.filter { persisted.contains($0.key) != $0.value }
+      }
+      throw error
+    }
+    originals = saved.filter { changes[$0.key] != $0.value }
   }
 
   private func write(_ changes: Set<String>, hidden: Bool) throws {
@@ -187,52 +206,4 @@ final class LiveActivityPreferences {
     throw Problem(L("Could not verify the Live Activity setting."))
   }
 
-  // Called on the serial settings worker. Never restore a snapshot of the whole list.
-  func apply(disabled: Bool, refreshIfUnchanged: Bool = false) throws {
-    guard grant.isActive else { throw Problem(L("Allow access to Live Activity settings.")) }
-    // If restoring fails partway, a relaunch must not hide the restored apps again.
-    if !disabled && isEnabled { defaults.set(true, forKey: Self.restoreKey) }
-    let values = try read()
-    let before = try hiddenClients(values)
-    let previous = defaults.stringArray(forKey: Self.managedKey)
-    guard !isEnabled || previous != nil else {
-      throw Problem(L("Unexpected Live Activity settings format."))
-    }
-    let owned = Set(previous ?? [])
-    let changes =
-      disabled
-      ? try Set(Self.clientNames(in: values).keys).subtracting(before) : owned.intersection(before)
-
-    if changes.isEmpty {
-      if previous == nil && disabled { defaults.set([String](), forKey: Self.managedKey) }
-      if !disabled { finishRestore() }
-      if refreshIfUnchanged { requestRefresh() }
-      return
-    }
-
-    if disabled {
-      // Record intent first so an interrupted write can be undone on the next launch.
-      defaults.set(owned.union(changes).sorted(), forKey: Self.managedKey)
-    }
-    do {
-      try write(changes, hidden: disabled)
-      if !disabled { finishRestore() }
-    } catch {
-      // If only part of the batch persisted, never claim another app’s later opt-out.
-      if let persisted = try? hiddenClients(read()) {
-        let remaining = (disabled ? owned.union(changes) : owned).intersection(persisted)
-        if remaining.isEmpty {
-          finishRestore()
-        } else {
-          defaults.set(remaining.sorted(), forKey: Self.managedKey)
-        }
-      }
-      throw error
-    }
-  }
-
-  private func finishRestore() {
-    defaults.removeObject(forKey: Self.managedKey)
-    defaults.removeObject(forKey: Self.restoreKey)
-  }
 }

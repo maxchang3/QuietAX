@@ -20,7 +20,7 @@ final class MenuBarPreferences {
     domain = file.deletingPathExtension().path as CFString
   }
 
-  @MainActor func chooseFolder() -> URL? {
+  @MainActor func chooseFolder(hiding: Bool) -> URL? {
     let panel = NSOpenPanel()
     panel.directoryURL = grant.url
     panel.canChooseDirectories = true
@@ -28,6 +28,7 @@ final class MenuBarPreferences {
     panel.canCreateDirectories = false
     panel.prompt = L("Allow Access")
     panel.message = L("Select the Preferences folder inside com.apple.MenuBar.")
+    if hiding { panel.message += " " + L("The menu bar and Control Center will briefly restart.") }
     return panel.runModal() == .OK ? panel.url : nil
   }
 

@@ -145,13 +145,18 @@ enum MenuBar {
   }
 
   static func restart() throws {
-    let process = Process()
-    process.executableURL = URL(fileURLWithPath: "/usr/bin/killall")
-    process.arguments = ["-u", NSUserName(), "-c", "MenuBarAgent"]
-    try process.run()
-    process.waitUntilExit()
-    guard process.terminationReason == .exit, process.terminationStatus == 0 else {
-      throw Problem(L("Could not restart the menu bar."))
+    // Control Center shares the connection used for the volume/brightness overlays.
+    // Refresh only the current user's system instances, never a name match.
+    for (id, name) in [(bundleID, "MenuBarAgent"), ("com.apple.controlcenter", "ControlCenter")] {
+      let path = "/System/Library/CoreServices/\(name).app/Contents/MacOS/\(name)"
+      let matches = NSRunningApplication.runningApplications(withBundleIdentifier: id)
+        .filter { !$0.isTerminated && $0.executableURL?.path == path }
+      var info = proc_bsdinfo()
+      let size = Int32(MemoryLayout<proc_bsdinfo>.size)
+      guard matches.count == 1, let pid = matches.first?.processIdentifier, pid > 1,
+        proc_pidinfo(pid, PROC_PIDTBSDINFO, 0, &info, size) == size, info.pbi_uid == getuid(),
+        kill(pid, SIGTERM) == 0
+      else { throw Problem(L("Could not restart the menu bar.")) }
     }
   }
 }

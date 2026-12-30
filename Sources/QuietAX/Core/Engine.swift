@@ -46,7 +46,7 @@ struct Table {
 
   init(_ raw: Data) throws {
     guard !raw.isEmpty, raw.count < 60000, let list = try unpack(raw) as? [[String: Any]],
-      list.count >= 2, list.count % 2 == 0
+      list.count % 2 == 0
     else { throw Problem(L("The menu bar list is not recognized. Stopped.")) }
     data = raw
     entries = list
@@ -63,8 +63,13 @@ struct Table {
     }
   }
 
-  func withValue(_ value: Bool) throws -> Table {
+  func withValue(_ value: Bool?) throws -> Table {
     var a = entries
+    guard let value else {
+      guard let i = position else { return self }
+      a.removeSubrange((i - 1)...i)
+      return try Table(binary(a))
+    }
     if let i = position {
       a[i]["isAllowed"] = value
     } else {
@@ -181,21 +186,27 @@ final class DefaultsStore: Store {
 let autoHideLog = Logger(subsystem: "me.maxchang.quietax", category: "autoHide")
 
 enum HideReason: String {
-  case manual, toggle, accessGranted, configuration, menuBarLaunch
+  case manual, toggle, menuBarLaunch
   case unlock, wake, preferencesChanged, eventTap, liveActivity, agentLaunch
 
   var requiresRecreation: Bool {
     switch self {
-    case .manual, .toggle, .accessGranted, .configuration, .menuBarLaunch: return false
+    case .manual, .toggle, .menuBarLaunch: return false
     case .unlock, .wake, .preferencesChanged, .eventTap, .liveActivity, .agentLaunch: return true
     }
   }
 }
 
+struct IconSettings: Codable, Equatable {
+  let allowed: Bool?
+  let current: Bool?
+  let autosave: Bool?
+}
+
 enum Operation: Equatable {
   case check
   case hide(HideReason)
-  case show
+  case restore(IconSettings)
 }
 
 struct Report {
@@ -203,7 +214,6 @@ struct Report {
   var needsHide = false
   var detail: String
   var failed = false
-  var accessIssue: AccessIssue?
 }
 
 final class Engine {
@@ -215,6 +225,12 @@ final class Engine {
     self.cycleSettle = cycleSettle
   }
 
+  func iconSettings() throws -> IconSettings {
+    try IconSettings(
+      allowed: store.read().allowed, current: store.visibility(.current),
+      autosave: store.visibility(.any))
+  }
+
   private func execute(_ op: Operation) throws -> Report {
     let t = try store.read()
     let current = try store.visibility(.current)
@@ -224,16 +240,19 @@ final class Engine {
       return Report(
         ready: true, needsHide: t.allowed != false || current != false || autosave == true,
         detail: L("Ready."))
-    case .show:
-      if current != nil { try store.setVisibility(nil, for: .current) }
-      if autosave == false { try store.setVisibility(nil, for: .any) }
-      if t.allowed != true {
-        try store.write(try t.withValue(true))
+    case .restore(let original):
+      if current != original.current { try store.setVisibility(original.current, for: .current) }
+      // AppKit removes the autosave key when the item goes away.
+      if autosave == false && original.autosave != false {
+        try store.setVisibility(original.autosave, for: .any)
       }
-      guard try store.read().allowed == true else {
+      if t.allowed != original.allowed {
+        try store.write(try t.withValue(original.allowed))
+      }
+      guard try store.read().allowed == original.allowed else {
         throw Problem(L("Could not verify menu bar settings."))
       }
-      return Report(ready: true, detail: L("Shown."))
+      return Report(ready: true, detail: L("Done."))
     case .hide(let reason):
       // The item may have gone away while this operation waited for the worker.
       if reason.requiresRecreation && autosave != true {
@@ -276,18 +295,16 @@ final class Engine {
     do {
       result = try execute(op)
     } catch {
-      result = Report(
-        detail: error.localizedDescription,
-        failed: true, accessIssue: error as? AccessIssue)
+      result = Report(detail: error.localizedDescription, failed: true)
     }
     if case .hide(let reason) = op {
       let ms = (DispatchTime.now().uptimeNanoseconds - started.uptimeNanoseconds) / 1_000_000
       autoHideLog.notice(
         "hide finished, failed=\(result.failed) reason=\(reason.rawValue, privacy: .public) durationMs=\(ms) detail=\(result.detail, privacy: .public)"
       )
-    } else if op == .show {
+    } else if case .restore = op {
       autoHideLog.notice(
-        "show finished, failed=\(result.failed) detail=\(result.detail, privacy: .public)")
+        "restore finished, failed=\(result.failed) detail=\(result.detail, privacy: .public)")
     }
     return result
   }

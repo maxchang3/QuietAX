@@ -17,16 +17,16 @@ struct SystemServicesTests {
       clients: ["bundle:a", "bundle:b", "path:/tmp/Tool", "b", "bundle:"], hidden: ["a"])
     let prefs = LiveActivityPreferences(
       file: file.url, defaults: defaults, read: file.read, setHidden: file.setHidden)
-    #expect(throws: Problem.self) { try prefs.apply(disabled: true) }
+    #expect(throws: Problem.self) { try prefs.apply(["b": true, "/tmp/Tool": true]) }
     try prefs.grant.authorize(file.url)
-    try prefs.apply(disabled: true)
-    try prefs.apply(disabled: true)
+    try prefs.apply(["b": true, "/tmp/Tool": true])
+    try prefs.apply(["b": true, "/tmp/Tool": true])
     #expect(file.hidden == ["a", "/tmp/Tool", "b"])
     try file.write(clients: [], hidden: ["a", "b", "new"])
-    try prefs.apply(disabled: false)
+    try prefs.apply(prefs.originals)
     #expect(file.hidden == ["a", "new"])
     #expect(try NSDictionary(contentsOf: file.url, error: ())["unrelated"] as? Bool == true)
-    #expect(!prefs.isEnabled)
+    #expect(prefs.originals.isEmpty)
   }
 
   @Test func delayedLiveActivityWriteIsVerifiedAndCanBeUndone() throws {
@@ -48,15 +48,13 @@ struct SystemServicesTests {
         }
       })
     try prefs.grant.authorize(file.url)
-    try prefs.apply(disabled: true)
-    #expect(file.hidden == ["manual", "late"] && prefs.isEnabled)
-    try prefs.apply(disabled: true)
+    try prefs.apply(["late": true])
+    #expect(file.hidden == ["manual", "late"] && !prefs.originals.isEmpty)
+    try prefs.apply(["late": true])
     #expect(notifications == 1)
-    try prefs.apply(disabled: true, refreshIfUnchanged: true)
+    try prefs.apply(prefs.originals)
+    #expect(file.hidden == ["manual"] && prefs.originals.isEmpty)
     #expect(notifications == 2)
-    try prefs.apply(disabled: false)
-    #expect(file.hidden == ["manual"] && !prefs.isEnabled)
-    #expect(notifications == 3)
   }
 
   @Test func liveActivityPartialWritesRemainRecoverableAndDeniedWritesDoNotClaimOwnership() throws {
@@ -71,17 +69,17 @@ struct SystemServicesTests {
     try file.write(clients: ["bundle:a", "bundle:b"], hidden: [])
     let prefs = LiveActivityPreferences(file: file.url, defaults: defaults, read: file.read) {
       id, hidden in
-      if id == "a" && hidden { try file.setHidden(id, hidden) }
+      if id == "a" && hidden { try file.setHidden(id, hidden) } else { throw Problem("Denied") }
     }
     try prefs.grant.authorize(file.url)
-    #expect(throws: Problem.self) { try prefs.apply(disabled: true) }
-    #expect(file.hidden == ["a"] && prefs.isEnabled)
+    #expect(throws: Problem.self) { try prefs.apply(["a": true, "b": true]) }
+    #expect(file.hidden == ["a"] && !prefs.originals.isEmpty)
     try file.write(clients: [], hidden: ["a", "b"])
-    #expect(throws: Problem.self) { try prefs.apply(disabled: false) }
-    #expect(prefs.isEnabled)
+    #expect(throws: Problem.self) { try prefs.apply(prefs.originals) }
+    #expect(!prefs.originals.isEmpty)
     let retry = LiveActivityPreferences(
       file: file.url, defaults: defaults, read: file.read, setHidden: file.setHidden)
-    try retry.apply(disabled: false)
+    try retry.apply(retry.originals)
     #expect(file.hidden == ["b"])
   }
 
@@ -98,14 +96,14 @@ struct SystemServicesTests {
     let prefs = LiveActivityPreferences(
       file: file.url, defaults: defaults, read: file.read, setHidden: file.setHidden)
     try prefs.grant.authorize(file.url)
-    try prefs.apply(disabled: true)
+    try prefs.apply(["first": true])
     try binary(
       ["DisplayInUseState": Data(), "APIUsageLiveActivityHiddenClients": ["manual", "first"]]
         as [String: Any]
     )
     .write(to: file.url, options: .atomic)
-    #expect(throws: Problem.self) { try prefs.apply(disabled: true) }
-    try prefs.apply(disabled: false)
+    #expect(throws: Problem.self) { try prefs.apps() }
+    try prefs.apply(prefs.originals)
     #expect(file.hidden == ["manual"])
   }
 
@@ -239,7 +237,7 @@ struct SystemServicesTests {
     #expect(engine.run(.check).needsHide)
     #expect(try store.visibility(.current) == false)
     #expect(engine.run(.hide(.preferencesChanged)).ready)
-    #expect(engine.run(.show).ready)
+    #expect(engine.run(.restore(IconSettings(allowed: true, current: nil, autosave: nil))).ready)
     #expect(try store.visibility(.current) == nil)
     #expect(try store.visibility(.any) == nil)
     write("invalid" as NSString, kCFPreferencesAnyHost)
@@ -253,7 +251,10 @@ struct SystemServicesTests {
     let preferences = ControlCenterPreferences(directory: base)
     #expect(preferences.probeAccess() == .missing)
     let result = Engine(DefaultsStore(preferences: preferences)).run(.check)
-    #expect(result.failed && result.accessIssue == nil)
+    #expect(
+      result.failed && !result.ready
+        && result.detail
+          == L("Control Center preferences file not found. Check the menu bar settings first."))
   }
 
   @Test func rejectsInvalidPreferencesWithoutMisreportingAccessDenial() throws {

@@ -1,154 +1,216 @@
 import AppKit
 import Combine
-import Foundation
-import os
 
 final class PanelModel: ObservableObject {
-  private static let guideCompletedKey = "indicatorGuideCompleted"
-  static let autoHideKey = "autoHideOnUnlock"
-  static let pendingHideAfterGrantKey = "pendingHideAfterGrant"
-
   @Published var showingSettings = false
+  @Published var showingHelp = false
+  @Published var showingApps = false
   @Published private(set) var language: AppLanguage
-  @Published private(set) var showingGuide = false
-  @Published private(set) var report = Report(detail: L("Checking…"))
+  @Published private(set) var state: HidingState
+  @Published private(set) var pending: HidingMode?
+  @Published private(set) var expanded = false
+  @Published private(set) var requestingIcon = false
+  @Published private(set) var conflicts = Set<String>()
   @Published private(set) var busy = false
-  @Published private(set) var folderError: String?
-  @Published private(set) var autoHide: Bool
+  @Published private(set) var error: String?
+  @Published private(set) var refreshFailed = false
   @Published private(set) var launchAtLogin = false
-  @Published private(set) var loginItemError: String?
-  @Published private(set) var liveActivityDisabled: Bool
-  @Published private(set) var changingLiveActivity = false
-  @Published private(set) var liveActivityError: String?
   @Published private(set) var activityApps: [LiveActivityApp]?
+  @Published var selection = Set<String>()
   @Published private(set) var appListError: String?
-  @Published private(set) var menuBarRestartError: String?
 
   let installNeedsMove: Bool
   let coordinator: AutoHideCoordinator
-  var monitoring: Bool { coordinator.monitoring || liveActivity.observer.isRunning }
-
-  private let engine: Engine
   let preferences: ControlCenterPreferences
+  let settings: HidingSettings
+  var monitoring: Bool { coordinator.monitoring }
+  var choosing: Bool { pending != nil || requestingIcon }
+  var enabled: Bool { state.mode != .off || pending != nil }
+  var autoHideEnabled: Bool { state.autoHide || requestingIcon }
+  private var canResume: Bool {
+    guard settings.hasSavedMode else { return false }
+    return state.last == .all
+      ? settings.menu.grant.isActive : settings.activities.grant.isActive && !state.selected.isEmpty
+  }
   private let loginItem: LoginItemControlling
-  private let liveActivity: LiveActivityPreferences
-  private let appListObserver: PreferencesFileObserver
-  private var showingApps = false
   private let defaults: UserDefaults
   private let worker = DispatchQueue(label: "me.maxchang.quietax.worker", qos: .userInitiated)
-  private let activityWorker = DispatchQueue(
-    label: "me.maxchang.quietax.activities", qos: .userInitiated)
-  private var lastOperation = "none"
   private var quitting = false
-  private var refreshingClients = false
-  private var clientsChanged = false
+  private var initialSelection = Set<String>()
+  private enum TaskKind: String { case apply, check, hide, restart }
+  private var lastOperation = "none"
 
   init(
-    engine: Engine,
-    preferences: ControlCenterPreferences,
-    loginItem: LoginItemControlling,
+    engine: Engine, preferences: ControlCenterPreferences, loginItem: LoginItemControlling,
     liveActivity: LiveActivityPreferences = LiveActivityPreferences(),
+    menu: MenuBarPreferences = MenuBarPreferences(),
+    restart: @escaping () throws -> Void = MenuBar.restart,
     lockWindowVisible: @escaping () -> Bool = LockScreen.isVisible,
     statusItemObserver: StatusItemObserving = SystemStatusItemObserver(),
-    defaults: UserDefaults = .standard,
-    installNeedsMove: Bool = Installation.requiresMove
+    defaults: UserDefaults = .standard, installNeedsMove: Bool = Installation.requiresMove
   ) {
     self.language = .selected(in: defaults)
-    self.engine = engine
     self.preferences = preferences
     self.loginItem = loginItem
-    self.liveActivity = liveActivity
-    self.appListObserver = PreferencesFileObserver(file: liveActivity.grant.url)
-    self.liveActivityDisabled = liveActivity.isEnabled
-    self.coordinator = AutoHideCoordinator(
-      readAutosave: { try engine.store.visibility(.any) }, lockWindowVisible: lockWindowVisible,
-      observer: statusItemObserver,
-      prearm: { [worker] reason in
-        worker.async {
-          let changed = engine.prearm()
-          autoHideLog.notice("\(reason, privacy: .public) prearm, changed=\(changed)")
-        }
-      })
     self.defaults = defaults
     self.installNeedsMove = installNeedsMove
-    if defaults.object(forKey: Self.autoHideKey) == nil {
-      self.autoHide = true
-    } else {
-      self.autoHide = defaults.bool(forKey: Self.autoHideKey)
-    }
+    let settings = HidingSettings(
+      defaults: defaults, menu: menu, activities: liveActivity,
+      engine: engine, restart: restart)
+    self.settings = settings
+    state = settings.state
+    coordinator = AutoHideCoordinator(
+      readAutosave: { try engine.store.visibility(.any) }, lockWindowVisible: lockWindowVisible,
+      observer: statusItemObserver,
+      prearm: { [worker] _ in worker.async { engine.prearm() } })
     refreshLoginItem()
   }
 
-  func launch(atLogin: Bool) {
+  func launch() {
     guard !installNeedsMove else { return }
-    showingGuide = !defaults.bool(forKey: Self.guideCompletedKey)
-    // A hidden login launch must keep monitoring even before the first window opens.
-    if atLogin || !showingGuide { start(.check) }
+    if state.mode != .off { recheck() }
   }
 
   func setLanguage(_ selection: AppLanguage) {
-    guard selection != language else { return }
     selection.save(in: defaults)
     language = selection
   }
 
-  func showGuide() {
-    guard !installNeedsMove else { return }
-    showingGuide = true
-  }
+  func refreshLoginItem() { launchAtLogin = loginItem.isEnabled }
 
-  func finishGuide() {
-    guard showingGuide else { return }
-    defaults.set(true, forKey: Self.guideCompletedKey)
-    showingGuide = false
-    if !report.ready && !report.failed { start(.check) }
-  }
-
-  var showsAccessGuide: Bool { report.accessIssue != nil }
-
-  func authorizeFolder(_ url: URL) {
-    guard showsAccessGuide, !busy, !quitting else { return }
+  func setLaunchAtLogin(_ enabled: Bool) {
+    guard !enabled || state.needsMonitoring else { return }
     do {
-      try preferences.authorize(url)
-      folderError = nil
-      start(.check)
+      try loginItem.setEnabled(enabled)
+      error = nil
     } catch {
-      folderError =
-        (error as? Problem)?.message ?? L("Couldn’t save folder access. Select the folder again.")
+      self.error = L("Cannot change Launch at Login.") + " " + error.localizedDescription
+    }
+    refreshLoginItem()
+  }
+
+  func toggleOptions() {
+    expanded.toggle()
+  }
+
+  func choose(_ mode: HidingMode) {
+    guard !busy, !quitting else { return }
+    cancel()
+    guard mode != state.mode else { return }
+    expanded = true
+    pending = mode
+  }
+
+  func cancel() {
+    expanded = false
+    pending = nil
+    requestingIcon = false
+    conflicts = []
+    error = nil
+  }
+
+  @MainActor func setEnabled(_ enabled: Bool) {
+    guard !busy, !quitting else { return }
+    if enabled {
+      choose(state.last)
+      if canResume { change(to: state.last) }
+    } else if state.mode == .off {
+      cancel()
+    } else {
+      cancel()
+      change(to: .off)
     }
   }
 
-  func refreshLoginItem() {
-    launchAtLogin = loginItem.isEnabled
+  @MainActor func setAutoHide(_ enabled: Bool) {
+    guard state.mode == .apps, !busy, !quitting else { return }
+    if enabled && !preferences.hasFolderGrant {
+      cancel()
+      requestingIcon = true
+      return
+    }
+    if !enabled && requestingIcon {
+      cancel()
+      return
+    }
+    change(to: .apps, autoHide: enabled)
+  }
+
+  @MainActor func confirm() {
+    if requestingIcon {
+      change(to: .apps, autoHide: true)
+    } else if pending == .apps {
+      showingApps = true
+    } else if pending == .all {
+      change(to: .all)
+    }
+  }
+
+  @MainActor private func change(
+    to mode: HidingMode, selected: Set<String>? = nil,
+    autoHide: Bool? = nil
+  ) {
+    guard !busy, !quitting, !installNeedsMove else { return }
+    var next = state
+    next.mode = mode
+    if mode != .off { next.last = mode }
+    if let autoHide { next.autoHide = autoHide }
+    if let selected { next.selected = selected }
+    let acts = settings.activities
+    let menu = settings.menu
+    do {
+      if (state.mode == .all || mode == .all) && !menu.grant.isActive {
+        guard let url = menu.chooseFolder(hiding: mode == .all) else {
+          if !showingApps { cancel() }
+          return
+        }
+        try menu.grant.authorize(url)
+      }
+      let editsActivities =
+        selected != nil || !conflicts.isEmpty || (mode == .all && state.mode == .apps)
+        || (mode != state.mode && !acts.originals.isEmpty)
+      if editsActivities && !acts.grant.isActive {
+        guard let url = acts.chooseFile() else {
+          if !showingApps { cancel() }
+          return
+        }
+        try acts.grant.authorize(url)
+      }
+      if (next.needsMonitoring || state.needsMonitoring) && !preferences.hasFolderGrant {
+        guard let url = preferences.chooseFolder() else {
+          if !showingApps { cancel() }
+          return
+        }
+        try preferences.authorize(url)
+      }
+    } catch {
+      self.error = error.localizedDescription
+      return
+    }
+    let edited = selected.map { initialSelection.symmetricDifference($0) } ?? []
+    let confirmed = conflicts
+    let target = next
+    coordinator.stop()
+    perform(.apply) { [settings] in
+      try settings.apply(target, edited: edited, confirmed: confirmed)
+    }
   }
 
   func openActivityApps() {
-    showingApps = true
-    appListObserver.start { [weak self] in
-      guard let self, !self.liveActivity.observer.isRunning else { return }
-      self.reloadActivityApps()
-    }
-    reloadActivityApps()
-  }
-
-  func closeActivityApps() {
-    showingApps = false
-    appListObserver.stop()
     activityApps = nil
     appListError = nil
-  }
-
-  func reloadActivityApps() {
-    guard showingApps, !quitting, !changingLiveActivity else { return }
-    let previous = activityApps ?? []
-    activityWorker.async { [liveActivity] in
-      let result = Result { try liveActivity.apps(keeping: previous) }
+    error = nil
+    let remembered = state.selected
+    worker.async { [settings] in
+      let result = Result { try settings.activities.apps(including: remembered) }
       DispatchQueue.main.async {
-        guard self.showingApps, !self.changingLiveActivity, !self.quitting else { return }
+        guard self.showingApps else { return }
         switch result {
         case .success(let apps):
           self.activityApps = apps
-          self.appListError = nil
+          let hidden = Set(apps.filter { !$0.isShown }.map(\.id))
+          self.initialSelection = self.state.mode == .apps ? hidden : remembered.union(hidden)
+          self.selection = self.initialSelection
         case .failure(let error):
           self.appListError = error.localizedDescription
         }
@@ -156,216 +218,94 @@ final class PanelModel: ObservableObject {
     }
   }
 
-  @MainActor
-  private func authorizeActivityChange(_ chooseFile: (() -> URL?)?) -> Bool {
-    guard !changingLiveActivity, !quitting else { return false }
-    if liveActivity.grant.isActive && liveActivityError == nil { return true }
-    guard let url = (chooseFile ?? liveActivity.chooseFile)() else { return false }
-    do {
-      try liveActivity.grant.authorize(url)
-      return true
-    } catch {
-      liveActivityError = error.localizedDescription
-      return false
-    }
+  func dismissActivityApps() {
+    if !busy { error = nil }
   }
 
-  @MainActor
-  func setActivityShown(_ shown: Bool, for id: String, chooseFile: (() -> URL?)? = nil) {
-    guard !liveActivityDisabled, appListError == nil,
-      activityApps?.contains(where: { $0.id == id && $0.isShown != shown }) == true,
-      authorizeActivityChange(chooseFile)
-    else { return }
-    changeLiveActivity { try $0.setShown(shown, for: id) }
-  }
-
-  @MainActor
-  func setLiveActivityDisabled(_ disabled: Bool, chooseFile: (() -> URL?)? = nil) {
-    guard authorizeActivityChange(chooseFile) else { return }
-    changeLiveActivity {
-      try $0.apply(disabled: disabled && !$0.needsRestore, refreshIfUnchanged: true)
-    }
-  }
-
-  private func changeLiveActivity(_ change: @escaping (LiveActivityPreferences) throws -> Void) {
-    changingLiveActivity = true
-    liveActivity.observer.stop()
-    clientsChanged = false
-    activityWorker.async { [liveActivity] in
-      let result = Result { try change(liveActivity) }
-      DispatchQueue.main.async {
-        self.changingLiveActivity = false
-        self.liveActivityDisabled = self.liveActivity.isEnabled
-        switch result {
-        case .success:
-          self.liveActivityError = nil
-          self.watchLiveActivityClients()
-        case .failure(let error):
-          self.liveActivityError = error.localizedDescription
-        }
-        self.reloadActivityApps()
-        self.replyIfReadyToQuit()
-      }
-    }
-  }
-
-  private func watchLiveActivityClients() {
-    guard liveActivityDisabled, !quitting, !changingLiveActivity, !installNeedsMove else { return }
-    guard liveActivity.grant.isActive else {
-      liveActivityError = L("Allow access to Live Activity settings.")
-      return
-    }
-    if liveActivity.needsRestore {
-      changeLiveActivity { try $0.apply(disabled: false) }
-      return
-    }
-    if !liveActivity.observer.isRunning {
-      liveActivity.observer.start { [weak self] in self?.refreshClients() }
-      guard liveActivity.observer.isRunning else {
-        liveActivityError = L("Could not monitor Live Activity settings.")
-        return
-      }
-    }
-    // Cover changes between applying the switch and starting the file observer.
-    refreshClients()
-  }
-
-  func screenUnlocked() {
-    if liveActivity.observer.isRunning {
-      refreshClients(refreshIfUnchanged: true)
+  @MainActor func saveApps() {
+    guard activityApps != nil else { return }
+    if selection.isEmpty {
+      guard state.mode == .apps else { return }
+      change(to: .off, selected: [])
     } else {
-      reloadActivityApps()
+      change(to: .apps, selected: selection)
     }
   }
 
-  private func refreshClients(refreshIfUnchanged: Bool = false) {
-    guard liveActivity.observer.isRunning, !quitting else { return }
-    if refreshingClients {
-      clientsChanged = true
+  func recheck() {
+    guard !refreshFailed else {
+      showingHelp = true
       return
     }
-    refreshingClients = true
-    clientsChanged = false
-    activityWorker.async { [liveActivity] in
-      let result = Result {
-        try liveActivity.apply(disabled: true, refreshIfUnchanged: refreshIfUnchanged)
-      }
+    perform(.check) { [settings] in try settings.check() }
+  }
+
+  func restartMenuBar() {
+    perform(.restart, work: settings.restart)
+  }
+
+  func hideIcon(_ reason: HideReason) {
+    guard !busy, !quitting, state.needsMonitoring else { return }
+    coordinator.willApply(.hide(reason))
+    perform(.hide) { [settings] in
+      let report = settings.engine.run(.hide(reason))
+      if report.failed { throw Problem(report.detail) }
+    }
+  }
+
+  private func perform(_ task: TaskKind, work: @escaping () throws -> Void) {
+    guard !busy, !quitting else { return }
+    busy = true
+    error = nil
+    lastOperation = task.rawValue
+    worker.async {
+      let result = Result { try work() }
       DispatchQueue.main.async {
-        self.refreshingClients = false
-        self.reloadActivityApps()
-        self.replyIfReadyToQuit()
-        guard self.liveActivity.observer.isRunning else { return }
-        self.liveActivityDisabled = self.liveActivity.isEnabled
-        if case .failure(let error) = result {
-          self.liveActivity.observer.stop()
-          self.liveActivityError = error.localizedDescription
-        } else {
-          self.liveActivityError = nil
-          if self.clientsChanged { self.refreshClients() }
-        }
+        self.finish(task, result)
       }
     }
   }
 
-  func setLaunchAtLogin(_ enabled: Bool) {
-    loginItemError = nil
-    do {
-      try loginItem.setEnabled(enabled)
-    } catch {
-      loginItemError = L("Cannot change Launch at Login.") + " " + error.localizedDescription
+  private func finish(_ task: TaskKind, _ result: Result<Void, Error>) {
+    let previous = state
+    state = settings.state
+    busy = false
+    let succeeded: Bool
+    switch result {
+    case .success: succeeded = true
+    case .failure: succeeded = false
     }
-    launchAtLogin = loginItem.isEnabled
-  }
-
-  func setAutoHide(_ enabled: Bool, applyNow: Bool = false) {
-    autoHide = enabled
-    defaults.set(enabled, forKey: Self.autoHideKey)
-    syncMonitoring()
-    if applyNow && report.ready && !busy {
-      start(enabled ? .hide(.toggle) : .show)
+    if task == .apply && (succeeded || state != previous) {
+      cancel()
+      showingApps = false
+      if !state.needsMonitoring && loginItem.isEnabled { setLaunchAtLogin(false) }
     }
-  }
-
-  private func syncMonitoring() {
-    if autoHide && report.ready && !quitting {
+    if task == .restart || (task == .apply && state != previous) {
+      refreshFailed = !succeeded && state.mode == .all
+    }
+    if case .failure(let failure) = result {
+      if let conflict = failure as? ActivityConflict {
+        conflicts = conflict.clients
+      } else {
+        error = failure.localizedDescription
+      }
+    }
+    if quitting {
+      NSApp.reply(toApplicationShouldTerminate: true)
+      return
+    }
+    guard state.needsMonitoring else { return }
+    if task == .apply || (task == .check && succeeded) {
       coordinator.start { [weak self] reason in
         guard let self, !self.busy else { return false }
-        self.start(.hide(reason))
+        self.hideIcon(reason)
         return true
       }
-    } else {
+    } else if !succeeded && task != .restart {
       coordinator.stop()
     }
-  }
-
-  func restartMenuBar(using restart: @escaping () throws -> Void) {
-    guard report.ready, !showsAccessGuide, !busy, !quitting else { return }
-    busy = true
-    menuBarRestartError = nil
-    worker.async {
-      let result = Result { try restart() }
-      DispatchQueue.main.async {
-        if case .failure(let error) = result {
-          self.menuBarRestartError = error.localizedDescription
-        }
-        self.finishOperation()
-      }
-    }
-  }
-
-  func start(_ operation: Operation) {
-    guard !busy, !quitting else { return }
-    coordinator.willApply(operation)
-    busy = true
-    worker.async { [engine] in
-      let result = engine.run(operation)
-      DispatchQueue.main.async {
-        switch operation {
-        case .check: self.lastOperation = "check"
-        case .show: self.lastOperation = "show"
-        case .hide(let reason): self.lastOperation = "hide (\(reason.rawValue))"
-        }
-        self.report = result
-        if operation == .check {
-          self.refreshLoginItem()
-          self.watchLiveActivityClients()
-        }
-        if self.showsAccessGuide {
-          self.defaults.set(true, forKey: Self.pendingHideAfterGrantKey)
-          if self.preferences.hasFolderGrant || result.accessIssue != .read {
-            self.folderError = result.detail
-          }
-        } else {
-          self.folderError = nil
-        }
-        self.syncMonitoring()
-        if case .hide = operation, !result.failed {
-          self.coordinator.didApplyHide()
-          self.defaults.removeObject(forKey: Self.pendingHideAfterGrantKey)
-        }
-        self.finishOperation(
-          hideAfterCheck: operation == .check ? self.hideReasonAfterCheck() : nil)
-      }
-    }
-  }
-
-  private func hideReasonAfterCheck() -> HideReason? {
-    guard report.ready else { return nil }
-    if defaults.bool(forKey: Self.pendingHideAfterGrantKey) { return .accessGranted }
-    guard autoHide else { return nil }
-    return report.needsHide ? .configuration : nil
-  }
-
-  private func finishOperation(hideAfterCheck: HideReason? = nil) {
-    busy = false
-    if quitting {
-      replyIfReadyToQuit()
-    } else if let reason = hideAfterCheck {
-      defaults.removeObject(forKey: Self.pendingHideAfterGrantKey)
-      start(.hide(reason))
-    } else {
-      coordinator.resumeQueuedHide()
-    }
+    if task == .hide { coordinator.didApplyHide() }
+    coordinator.resumeQueuedHide()
   }
 
   func diagnostics(
@@ -376,40 +316,27 @@ final class PanelModel: ObservableObject {
     let summary = """
       QuietAX \(version ?? "unknown")
       macOS \(ProcessInfo.processInfo.operatingSystemVersionString)
-      Control Center file access: \(preferences.probeAccess())
-      Folder bookmark active: \(preferences.hasFolderGrant)
-      Auto-hide: \(autoHide)
+      Mode: \(state.mode.rawValue)
+      Menu bar bookmark active: \(settings.menu.grant.isActive)
+      Auto-hide: \(state.needsMonitoring)
       Monitoring: \(monitoring)
-      Live Activity hiding: \(liveActivityDisabled)
-      Live Activity monitoring: \(liveActivity.observer.isRunning)
       Launch at login: \(launchAtLogin)
       Last settings operation: \(lastOperation)
-      Settings result: \(report.failed ? "failed" : report.ready ? "succeeded" : "pending")
+      Settings result: \(error == nil ? "succeeded" : "failed")
       """
-    worker.async { [engine] in
-      let text = """
-        \(summary)
-        \(engine.diagnosticSettings())
-        Icon visibility: \(visibility().rawValue)
-        """
+    let inspectIcon = state.needsMonitoring
+    worker.async { [settings] in
+      var lines = [summary]
+      if inspectIcon { lines.append(settings.engine.diagnosticSettings()) }
+      lines.append("Icon visibility: \(visibility().rawValue)")
+      let text = lines.joined(separator: "\n")
       DispatchQueue.main.async { completion(text) }
-    }
-  }
-
-  private func replyIfReadyToQuit() {
-    if quitting && !busy && !changingLiveActivity && !refreshingClients {
-      NSApp.reply(toApplicationShouldTerminate: true)
     }
   }
 
   func prepareToQuit() -> Bool {
     coordinator.stop()
-    appListObserver.stop()
-    liveActivity.observer.stop()
-    if busy || changingLiveActivity || refreshingClients {
-      quitting = true
-      return true
-    }
-    return false
+    quitting = true
+    return busy
   }
 }

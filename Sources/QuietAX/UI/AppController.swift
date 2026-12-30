@@ -12,6 +12,7 @@ final class Controller: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMen
   private var updates: SPUStandardUpdaterController?
   private lazy var menu = MainMenu(updater: updates?.updater)
   private var languageObservation: AnyCancellable?
+  private var operationObservation: AnyCancellable?
 
   init(model: PanelModel) {
     self.model = model
@@ -26,11 +27,16 @@ final class Controller: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMen
           startingUpdater: true, updaterDelegate: nil, userDriverDelegate: nil)
       }
     #endif
-    model.launch(atLogin: launchedAtLogin)
-    let host = NSHostingController(rootView: Panel(model: model, updater: updates?.updater))
+    if launchedAtLogin && (!model.state.needsMonitoring || model.installNeedsMove) {
+      NSApp.terminate(nil)
+      return
+    }
+    model.launch()
+    let host = NSHostingController(rootView: Panel(model: model))
     host.sizingOptions = [.preferredContentSize]
     window = NSWindow(contentViewController: host)
     window.title = "QuietAX"
+    window.toolbarStyle = .unifiedCompact
     window.styleMask = [.titled, .closable, .miniaturizable]
     window.collectionBehavior = [.fullScreenNone, .fullScreenDisallowsTiling]
     window.tabbingMode = .disallowed
@@ -38,22 +44,22 @@ final class Controller: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMen
     window.isReleasedWhenClosed = false
     window.delegate = self
     window.restorePanelPosition(usingName: "QuietAXWindow")
-    DistributedNotificationCenter.default().addObserver(
-      self, selector: #selector(screenUnlocked), name: .init("com.apple.screenIsUnlocked"),
-      object: nil, suspensionBehavior: .deliverImmediately)
     languageObservation = model.$language.dropFirst().sink { [weak self] _ in
       self?.installMenu()
     }
+    operationObservation = model.$busy.dropFirst().filter { !$0 }.receive(on: DispatchQueue.main)
+      .sink { [weak self] _ in
+        guard let self, !self.window.isVisible, !self.window.isMiniaturized,
+          !self.model.monitoring, self.model.error != nil
+        else { return }
+        self.show()
+      }
     if !launchedAtLogin { show() }
   }
 
-  @objc private func screenUnlocked(_ note: Notification) {
-    model.screenUnlocked()
-  }
-
   @objc private func recheck(_ sender: Any?) {
-    guard !model.installNeedsMove, !model.showingGuide else { return }
-    model.start(.check)
+    guard !model.installNeedsMove, window.attachedSheet == nil else { return }
+    model.recheck()
   }
 
   func validateMenuItem(_ menuItem: NSMenuItem) -> Bool {
@@ -61,10 +67,10 @@ final class Controller: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMen
       return window.attachedSheet == nil
     }
     if menuItem.action == #selector(showGuide(_:)) {
-      return !model.installNeedsMove && !model.showingGuide && window.attachedSheet == nil
+      return !model.installNeedsMove && window.attachedSheet == nil
     }
     if menuItem.action == #selector(recheck(_:)) {
-      return !model.installNeedsMove && !model.showingGuide && !model.busy
+      return !model.installNeedsMove && window.attachedSheet == nil && !model.busy
     }
     return true
   }
@@ -75,7 +81,7 @@ final class Controller: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMen
   }
 
   @objc private func showGuide(_ sender: Any?) {
-    model.showGuide()
+    model.showingHelp = true
     show()
   }
 
@@ -88,7 +94,6 @@ final class Controller: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMen
 
   func applicationDidBecomeActive(_ notification: Notification) {
     model.refreshLoginItem()
-    model.reloadActivityApps()
   }
 
   private func installMenu() {
