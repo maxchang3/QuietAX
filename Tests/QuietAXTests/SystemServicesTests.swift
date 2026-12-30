@@ -254,7 +254,8 @@ struct SystemServicesTests {
     #expect(
       result.failed && !result.ready
         && result.detail
-          == L("Control Center preferences file not found. Check the menu bar settings first."))
+          == L("Control Center preferences file not found. Check the menu bar settings first.")
+    )
   }
 
   @Test func rejectsInvalidPreferencesWithoutMisreportingAccessDenial() throws {
