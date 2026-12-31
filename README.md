@@ -8,8 +8,11 @@
 </div>
 
 > **Introduced in macOS 27.3.** Hopefully Apple adds a system-level toggle soon—the current design is just plain dumb.
->
-> Hide All works after you quit QuietAX. Choose Manage by App to keep alerts for new apps.
+
+QuietAX offers two modes.
+
+1. **Hide All** works even after you quit QuietAX. No background process is needed.
+2. **Manage by App** lets you hide alerts for selected apps. macOS shows a menu bar icon instead. To hide that icon too, QuietAX needs to run in the background.
 
 <table align="center">
   <tr>
@@ -56,15 +59,15 @@ Use any of the following:
 
 1. Choose **Hide All**. If you’re switching from **Manage by App**, confirm in the dialog.
 2. Allow access to the preselected `Preferences` folder in `com.apple.MenuBar`. The menu bar and Control Center briefly restart.
-3. Once applied, close the window to quit QuietAX. The filter also covers future apps, **including apps you don’t trust**.
+3. Once the setting takes effect, close the window to quit QuietAX.
 
-If an app’s Live Activity was turned off individually, macOS may show a small icon instead. QuietAX asks before temporarily turning those back on, and keeps your choices for when you switch back.
+- This mode also hides alerts for newly installed apps, including apps you don’t trust.
+- If you previously turned off Live Activities for individual apps, QuietAX asks to turn them back on temporarily so macOS won’t show a menu bar icon. Switching back to **Manage by App** restores your choices.
 
 ### Manage by App
 
-During setup, select **Manage by App** and click **Choose Apps…**. Later, choosing **Manage by App** from the **Hiding Mode** menu opens the list directly.
-
-**Turn on a switch to hide that app’s alerts.** New apps show alerts by default. Allow access to `com.apple.universalaccess.plist` on the first change. Use **Manage Apps…** to edit your choices later.
+1. Select **Manage by App** and click **Choose Apps…**. You can change your choices later under **Manage Apps…**.
+2. Turn on the switch next to an app to turn off its Live Activity. New apps show alerts by default. On your first change, allow access to `com.apple.universalaccess.plist`.
 
 <p align="center">
   <picture>
@@ -73,7 +76,10 @@ During setup, select **Manage by App** and click **Choose Apps…**. Later, choo
   </picture>
 </p>
 
-To hide the small icon macOS may leave behind, enable **Auto-Hide Menu Bar Icon** and grant Control Center access. **This is the only feature that requires QuietAX to run in the background**, and the icon may still flash briefly on wake or unlock. Optionally enable **Launch at Login**. Switching to **Hide All** or turning off the main switch stops monitoring and removes the login item.
+To hide the menu bar icon that macOS displays instead, enable **Auto-Hide Menu Bar Icon** and allow access to Control Center settings. This feature requires QuietAX to run in the background. You can also enable **Launch at Login**.
+
+- The icon may briefly appear when your Mac wakes or you unlock it.
+- Switching to **Hide All** or turning off the main switch stops background monitoring and removes the login item.
 
 ### Restore and Troubleshoot
 
