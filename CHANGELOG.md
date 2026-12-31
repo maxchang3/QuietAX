@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.4.0](https://github.com/maxchang3/QuietAX/compare/v0.3.2...v0.4.0) (2026-12-31)
+
+
+### Features
+
+* add progressive hiding controls and let Hide All work after quit ([d17fd9c](https://github.com/maxchang3/QuietAX/commit/d17fd9c60a49bf85a74c5247e92a111fccad8d31))
+* **core:** persist and verify the menu bar activity filter ([d2116ff](https://github.com/maxchang3/QuietAX/commit/d2116fff32f00fcfa1659a7af84710d6e81f13cd))
+* **ui:** use a mode menu and confirm Hide All in a native sheet ([96c22f1](https://github.com/maxchang3/QuietAX/commit/96c22f197b04bd11a48813f7cee30780b3dfb709))
+* version saved settings and import legacy installs on upgrade ([d3b19d5](https://github.com/maxchang3/QuietAX/commit/d3b19d5a648cd958d5b12c75f9726511e741d698))
+
+
+### Bug Fixes
+
+* preserve MenuBarAgent restarts until auto-hide can run ([1366c27](https://github.com/maxchang3/QuietAX/commit/1366c2710b40e7fb64096b1e25172dbd50c1f9c5))
+
 ## [0.3.2](https://github.com/maxchang3/QuietAX/compare/v0.3.1...v0.3.2) (2026-12-21)
 
 
