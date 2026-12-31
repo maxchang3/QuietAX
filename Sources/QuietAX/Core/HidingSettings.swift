@@ -102,7 +102,7 @@ final class HidingSettings {
         throw Problem(L("The menu bar filter is missing. Apply Hide All again."))
       }
       if try !activities.hiddenClients().isEmpty {
-        throw Problem(L("Some Live Activities are off. A small icon may appear."))
+        throw Problem(L("Some Live Activities are off. macOS shows a menu bar icon instead."))
       }
     }
     if current.needsMonitoring {

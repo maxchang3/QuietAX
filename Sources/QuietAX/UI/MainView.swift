@@ -56,7 +56,7 @@ struct Panel: View {
           get: { model.pending ?? model.state.mode }, set: model.choose)
       ) {
         choice("Hide All", "Includes new apps. No background process needed.").tag(HidingMode.all)
-        choice("Manage by App", "A small icon may remain. Auto-hide runs in the background.")
+        choice("Manage by App", "macOS shows a menu bar icon. Auto-hide runs in the background.")
           .tag(HidingMode.apps)
       }
       .labelsHidden().pickerStyle(.radioGroup)
@@ -108,7 +108,7 @@ struct Panel: View {
           .toggleStyle(.checkbox)
         }.frame(maxWidth: .infinity, alignment: .leading).padding(.leading, 26).padding(.bottom, 12)
       } else if !model.requestingIcon {
-        Text("A small icon may remain. Auto-hide runs in the background.")
+        Text("When you turn off Live Activities, macOS shows a menu bar icon instead.")
           .font(.caption).foregroundStyle(.secondary)
           .frame(maxWidth: .infinity, alignment: .leading).padding(.leading, 26).padding(
             .bottom, 12)
@@ -141,7 +141,7 @@ struct Panel: View {
           Text("New apps show alerts by default.")
         } else if !model.conflicts.isEmpty {
           Text(
-            "Turn Live Activities back on temporarily to avoid the small icon? Your choices will be restored."
+            "Temporarily turn Live Activities back on to avoid the menu bar icon? Your settings will be restored when you turn off hiding."
           )
         } else {
           Text("This also hides alerts for apps you don’t trust.")
@@ -290,7 +290,7 @@ struct ActivityAppsView: View {
         ProgressView().controlSize(.small)
       }
       if model.state.mode == .all {
-        Text("A small icon may remain. Auto-hide runs in the background.")
+        Text("macOS shows a menu bar icon. Auto-hide runs in the background.")
           .font(.callout).foregroundStyle(.secondary)
       }
       if let error = model.error { Text(verbatim: error).foregroundStyle(.orange) }

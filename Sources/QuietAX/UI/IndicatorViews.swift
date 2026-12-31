@@ -57,7 +57,7 @@ struct IndicatorHelp: View {
       )
       Text("Menu Bar Icon").font(.headline)
       Text(
-        "If an app’s Live Activity is off, macOS can show a small icon instead. Turn it back on in System Settings or use auto-hide in Manage by App."
+        "When an app’s Live Activity is off, macOS shows a menu bar icon instead. Turn the Live Activity back on in System Settings or enable auto-hide in Manage by App. Auto-hide requires QuietAX to run in the background."
       )
       if model.monitoring {
         Button("Hide Icon Once") { model.hideIcon(.manual) }.disabled(model.busy)

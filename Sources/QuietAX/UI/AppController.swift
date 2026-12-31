@@ -79,7 +79,7 @@ final class Controller: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMen
         withTitle: model.settings.menu.grant.isActive ? L("Hide All") : L("Allow & Hide…"))
     } else {
       alert.informativeText = L(
-        "Turn Live Activities back on temporarily to avoid the small icon? Your choices will be restored."
+        "Temporarily turn Live Activities back on to avoid the menu bar icon? Your settings will be restored when you turn off hiding."
       )
       alert.addButton(withTitle: L("Restore & Hide…"))
     }

@@ -1,28 +1,6 @@
 {
   "sourceLanguage": "en",
   "strings": {
-    "A small icon may remain. Auto-hide runs in the background.": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "小さなアイコンが残る場合があります。自動非表示には常駐が必要です。"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "可能残留小图标，自动隐藏需后台运行。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "可能留下小圖示，自動隱藏需要在背景執行。"
-          }
-        }
-      }
-    },
     "About QuietAX": {
       "localizations": {
         "ja": {
@@ -1233,28 +1211,6 @@
         }
       }
     },
-    "If an app’s Live Activity is off, macOS can show a small icon instead. Turn it back on in System Settings or use auto-hide in Manage by App.": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ライブアクティビティをオフにすると、小さなアイコンが表示されることがあります。システム設定でオンに戻すか、「アプリごとに管理」で自動非表示を有効にしてください。"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "应用的实时活动关闭后，macOS 可能显示小图标。请在系统设置中重新开启实时活动，或在「按应用管理」中启用自动隐藏。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "關閉 App 的即時動態後，macOS 可能顯示小圖示。請在系統設定中重新開啟即時動態，或在「依 App 管理」中啟用自動隱藏。"
-          }
-        }
-      }
-    },
     "Includes new apps. No background process needed.": {
       "localizations": {
         "ja": {
@@ -1266,7 +1222,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "对当前和新增应用生效，无需后台运行。"
+            "value": "隐藏所有应用的提示，无需后台运行。"
           }
         },
         "zh-Hant": {
@@ -2135,24 +2091,24 @@
         }
       }
     },
-    "Some Live Activities are off. A small icon may appear.": {
+    "Some Live Activities are off. macOS shows a menu bar icon instead.": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "一部のライブアクティビティがオフのため、アイコンが残る場合があります。"
+            "value": "一部のライブアクティビティがオフのため、代わりにメニューバーにアイコンが表示されます。"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "部分实时活动已关闭，可能残留小图标。"
+            "value": "部分应用的实时活动已关闭，macOS 会改为显示菜单栏图标。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "部分即時動態已關閉，可能留下小圖示。"
+            "value": "部分 App 的即時動態已關閉，macOS 會改為顯示選單列圖示。"
           }
         }
       }
@@ -2197,6 +2153,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "切換到「全部隱藏」？"
+          }
+        }
+      }
+    },
+    "Temporarily turn Live Activities back on to avoid the menu bar icon? Your settings will be restored when you turn off hiding.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "メニューバーにアイコンが表示されないよう、ライブアクティビティを一時的にオンにしますか？非表示を解除すると元の設定に戻ります。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "为避免显示菜单栏图标，需要暂时重新开启已关闭的实时活动。关闭隐藏后会恢复原设置。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "為避免顯示選單列圖示，需要暫時重新開啟已關閉的即時動態。停止隱藏後會還原設定。"
           }
         }
       }
@@ -2250,19 +2228,19 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "ロック解除やスリープ解除時に一瞬表示されることがあります。"
+            "value": "スリープ復帰やロック解除時にアイコンが一瞬表示されることがあります。"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "解锁或唤醒时，小图标仍可能短暂闪现。"
+            "value": "唤醒或解锁时，图标仍可能短暂闪现。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "解鎖或喚醒時，小圖示仍可能短暫出現。"
+            "value": "喚醒或解鎖時，圖示仍可能短暫出現。"
           }
         }
       }
@@ -2388,7 +2366,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "也会隐藏未信任应用的提示。"
+            "value": "你不信任的应用也不会显示提示。"
           }
         },
         "zh-Hant": {
@@ -2417,28 +2395,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "此版本的 macOS 不支援更改即時動態設定。"
-          }
-        }
-      }
-    },
-    "Turn Live Activities back on temporarily to avoid the small icon? Your choices will be restored.": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "小さなアイコンを防ぐため、ライブアクティビティを一時的にオンにしますか？非表示を解除すると元に戻ります。"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "为避免残留小图标，暂时开启已关闭的实时活动？关闭隐藏后会恢复原设置。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "要暫時開啟已關閉的即時動態以避免留下小圖示嗎？停止隱藏後會還原設定。"
           }
         }
       }
@@ -2575,6 +2531,50 @@
         }
       }
     },
+    "When an app’s Live Activity is off, macOS shows a menu bar icon instead. Turn the Live Activity back on in System Settings or enable auto-hide in Manage by App. Auto-hide requires QuietAX to run in the background.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ライブアクティビティをオフにすると、代わりにメニューバーにアイコンが表示されます。システム設定でオンに戻すか、「アプリごとに管理」で自動非表示を有効にしてください。自動で隠すには QuietAX の常駐が必要です。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "关闭应用的实时活动后，macOS 会改为显示菜单栏图标。你可以在系统设置中重新开启实时活动，或在「按应用管理」中启用自动隐藏。后者需要 QuietAX 在后台运行。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "關閉 App 的即時動態後，macOS 會改為顯示選單列圖示。你可以在系統設定中重新開啟即時動態，或在「依 App 管理」中啟用自動隱藏。後者需要 QuietAX 在背景執行。"
+          }
+        }
+      }
+    },
+    "When you turn off Live Activities, macOS shows a menu bar icon instead.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ライブアクティビティをオフにすると、代わりにメニューバーにアイコンが表示されます。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "关闭实时活动后，macOS 会改为显示菜单栏图标。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "關閉即時動態後，macOS 會改為顯示選單列圖示。"
+          }
+        }
+      }
+    },
     "Window": {
       "localizations": {
         "ja": {
@@ -2593,6 +2593,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "視窗"
+          }
+        }
+      }
+    },
+    "macOS shows a menu bar icon. Auto-hide runs in the background.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "メニューバーにアイコンが表示されます。自動で隠すには常駐が必要です。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "macOS 会改为显示菜单栏图标，自动隐藏需后台运行。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "macOS 會改為顯示選單列圖示，自動隱藏需在背景執行。"
           }
         }
       }
