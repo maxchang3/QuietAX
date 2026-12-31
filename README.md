@@ -54,7 +54,7 @@ Use any of the following:
 
 ### Hide All
 
-1. Choose **Hide All**, then **Allow & Hide…**.
+1. Choose **Hide All**. If you’re switching from **Manage by App**, confirm in the dialog.
 2. Allow access to the preselected `Preferences` folder in `com.apple.MenuBar`. The menu bar and Control Center briefly restart.
 3. Once applied, close the window to quit QuietAX. The filter also covers future apps, **including apps you don’t trust**.
 
@@ -62,7 +62,9 @@ If an app’s Live Activity was turned off individually, macOS may show a small 
 
 ### Manage by App
 
-Choose **Hiding Mode → Manage by App → Choose Apps…**. **Turn a switch on to hide that app’s alerts**; new apps show alerts by default. Allow access to `com.apple.universalaccess.plist` on the first change, and use **Manage Apps…** to edit your choices later.
+During setup, select **Manage by App** and click **Choose Apps…**. Later, choosing **Manage by App** from the **Hiding Mode** menu opens the list directly.
+
+**Turn on a switch to hide that app’s alerts.** New apps show alerts by default. Allow access to `com.apple.universalaccess.plist` on the first change. Use **Manage Apps…** to edit your choices later.
 
 <p align="center">
   <picture>
