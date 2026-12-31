@@ -45,6 +45,50 @@
         }
       }
     },
+    "Alerts for new and untrusted apps will also be hidden. Your app choices will be saved and Launch at Login will turn off.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "新しいアプリや信頼していないアプリの通知も隠れます。アプリごとの設定は保持されます。ログイン時の起動はオフになります。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "新应用和你不信任的应用也不会显示提示。将保留按应用设置，并关闭登录时自动启动。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "新 App 和你不信任的 App 也不會顯示提示。將保留各 App 的設定，並關閉登入時自動啟動。"
+          }
+        }
+      }
+    },
+    "Alerts for new and untrusted apps will also be hidden. Your app choices will be saved.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "新しいアプリや信頼していないアプリの通知も隠れます。アプリごとの設定は保持されます。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "新应用和你不信任的应用也不会显示提示。切回时会恢复按应用设置。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "新 App 和你不信任的 App 也不會顯示提示。切換回來時會還原各 App 的設定。"
+          }
+        }
+      }
+    },
     "Allow & Enable…": {
       "localizations": {
         "ja": {
@@ -547,28 +591,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "關閉"
-          }
-        }
-      }
-    },
-    "Collapse": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "閉じる"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "收起"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "收合"
           }
         }
       }
@@ -2157,6 +2179,28 @@
         }
       }
     },
+    "Switch to Hide All?": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「すべて隠す」に切り替えますか？"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "切换到「全部隐藏」？"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "切換到「全部隱藏」？"
+          }
+        }
+      }
+    },
     "The host preference write could not be verified.": {
       "localizations": {
         "ja": {
@@ -2549,28 +2593,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "視窗"
-          }
-        }
-      }
-    },
-    "Your app choices will be restored when you switch back.": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "切り替え直すとアプリごとの設定に戻ります。"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "切回时会恢复按应用设置。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "切換回來時會還原各 App 設定。"
           }
         }
       }

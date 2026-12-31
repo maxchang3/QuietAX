@@ -49,15 +49,7 @@ struct Panel: View {
 
   @ViewBuilder private var options: some View {
     Divider()
-    if !model.choosing {
-      disclosure(
-        "Hiding Mode",
-        detail: model.expanded
-          ? L("Collapse")
-          : model.state.mode == .all ? L("Hide All") : L("Manage by App"),
-        icon: model.expanded ? "chevron.up" : "chevron.down", action: model.toggleOptions)
-    }
-    if model.expanded {
+    if model.state.mode == .off {
       Picker(
         "Hiding Mode",
         selection: Binding(
@@ -70,16 +62,34 @@ struct Panel: View {
       .labelsHidden().pickerStyle(.radioGroup)
       .frame(maxWidth: .infinity, alignment: .leading)
       .padding(.vertical, 12).padding(.leading, 12)
-    } else if model.state.mode == .apps {
+    } else {
+      HStack {
+        Text("Hiding Mode").fontWeight(.medium)
+        Spacer()
+        Picker("Hiding Mode", selection: Binding(get: { model.state.mode }, set: model.choose)) {
+          Text("Hide All").tag(HidingMode.all)
+          Text("Manage by App").tag(HidingMode.apps)
+        }
+        .labelsHidden().pickerStyle(.menu).fixedSize()
+        .disabled(model.requestingIcon)
+      }.frame(minHeight: 42)
+    }
+    if model.state.mode == .apps {
       if !model.requestingIcon {
         Divider()
-        disclosure(
-          "Manage Apps…",
-          detail: String(format: L("Hidden: %lld"), Int64(model.state.selected.count)),
-          icon: "chevron.right"
-        ) { model.showingApps = true }
-        Divider()
+        Button {
+          model.showingApps = true
+        } label: {
+          HStack {
+            Text("Manage Apps…").fontWeight(.medium)
+            Spacer()
+            Text(verbatim: String(format: L("Hidden: %lld"), Int64(model.state.selected.count)))
+              .foregroundStyle(.secondary)
+            Image(systemName: "chevron.right").font(.caption.bold()).foregroundStyle(.secondary)
+          }.frame(minHeight: 41).contentShape(Rectangle())
+        }.buttonStyle(.plain)
       }
+      Divider()
       Toggle(isOn: Binding(get: { model.autoHideEnabled }, set: { model.setAutoHide($0) })) {
         HStack {
           ProtectionIcon().frame(width: 17, height: 17)
@@ -97,6 +107,11 @@ struct Panel: View {
           )
           .toggleStyle(.checkbox)
         }.frame(maxWidth: .infinity, alignment: .leading).padding(.leading, 26).padding(.bottom, 12)
+      } else if !model.requestingIcon {
+        Text("A small icon may remain. Auto-hide runs in the background.")
+          .font(.caption).foregroundStyle(.secondary)
+          .frame(maxWidth: .infinity, alignment: .leading).padding(.leading, 26).padding(
+            .bottom, 12)
       }
     }
   }
@@ -107,20 +122,6 @@ struct Panel: View {
       Text(detail).font(.callout).foregroundStyle(.secondary).fixedSize(
         horizontal: false, vertical: true)
     }.padding(.vertical, 5)
-  }
-
-  private func disclosure(
-    _ title: LocalizedStringKey, detail: String, icon: String,
-    action: @escaping () -> Void
-  ) -> some View {
-    Button(action: action) {
-      HStack {
-        Text(title).fontWeight(.medium)
-        Spacer()
-        Text(verbatim: detail).foregroundStyle(.secondary)
-        Image(systemName: icon).font(.caption.bold()).foregroundStyle(.secondary)
-      }.frame(minHeight: 41).contentShape(Rectangle())
-    }.buttonStyle(.plain)
   }
 
   @ViewBuilder private var footer: some View {
@@ -144,9 +145,6 @@ struct Panel: View {
           )
         } else {
           Text("This also hides alerts for apps you don’t trust.")
-          if model.state.mode == .apps {
-            Text("Your app choices will be restored when you switch back.")
-          }
         }
         HStack {
           Spacer()
@@ -291,6 +289,10 @@ struct ActivityAppsView: View {
       } else {
         ProgressView().controlSize(.small)
       }
+      if model.state.mode == .all {
+        Text("A small icon may remain. Auto-hide runs in the background.")
+          .font(.callout).foregroundStyle(.secondary)
+      }
       if let error = model.error { Text(verbatim: error).foregroundStyle(.orange) }
       HStack {
         if model.busy { ProgressView().controlSize(.small) }
@@ -303,6 +305,7 @@ struct ActivityAppsView: View {
     }
     .padding(20).frame(width: 390).fixedSize(horizontal: false, vertical: true)
     .disabled(model.busy).interactiveDismissDisabled(model.busy)
+    .environment(\.locale, Locale(identifier: model.language.identifier))
     .onAppear { model.openActivityApps() }
     .onDisappear { model.dismissActivityApps() }
   }

@@ -96,12 +96,12 @@ final class PanelModelTests {
     try activities.write(clients: [], hidden: ["external"])
     let model = makeModel()
     model.launch()
-    #expect(!model.enabled && !model.expanded && !model.monitoring && !model.busy)
+    #expect(!model.enabled && !model.choosing && !model.monitoring && !model.busy)
     model.setEnabled(true)
-    #expect(model.expanded && model.pending == .all && model.state.mode == .off)
+    #expect(model.choosing && model.pending == .all && model.state.mode == .off)
     model.choose(.apps)
     model.cancel()
-    #expect(!model.enabled && !model.expanded)
+    #expect(!model.enabled && !model.choosing)
     #expect(store.allowedWrites.isEmpty && activities.hidden == ["external"])
     #expect(!model.settings.hasSavedMode)
     #expect(!login.isEnabled && !model.settings.menu.grant.isActive)
@@ -267,7 +267,7 @@ final class PanelModelTests {
     try model.settings.menu.grant.authorize(directory)
     model.confirm()
     try await waitUntil { !model.busy }
-    #expect(model.state.mode == .all && !model.expanded && model.error == nil)
+    #expect(model.state.mode == .all && !model.choosing && model.error == nil)
     #expect(try savedSettings()["schemaVersion"] as? Int == 1)
     #expect(try model.settings.menu.isHidden())
     #expect(!model.settings.activities.grant.isActive && !model.monitoring)
@@ -306,6 +306,39 @@ final class PanelModelTests {
     #expect(try !after.settings.menu.isHidden())
   }
 
+  @Test func cancellingHideAllKeepsTheActiveModeAndBackgroundSettings() async throws {
+    let model = try await open()
+    model.setLaunchAtLogin(true)
+    let state = model.state
+    let writes = store.allowedWrites
+    model.choose(.all)
+    #expect(model.pending == .all && !model.choosing && !model.busy)
+    #expect(model.state == state && model.monitoring && login.isEnabled)
+    model.cancel()
+    #expect(model.pending == nil && model.state == state && model.monitoring)
+    #expect(login.isEnabled && store.allowedWrites == writes && activities.hidden == ["example"])
+  }
+
+  @Test func switchWithAdditionalOptOutRequiresSeparateConsent() async throws {
+    let model = try await open()
+    try model.settings.menu.grant.authorize(directory)
+    try activities.write(clients: [], hidden: ["example", "external"])
+    model.choose(.all)
+    model.confirm()
+    try await waitUntil { !model.busy }
+    #expect(model.pending == .all && model.conflicts == ["external"] && !model.choosing)
+    #expect(model.state.mode == .apps && model.monitoring)
+    model.cancel()
+    #expect(model.conflicts.isEmpty && activities.hidden == ["example", "external"])
+    model.choose(.all)
+    model.confirm()
+    try await waitUntil { !model.busy }
+    #expect(model.conflicts == ["external"])
+    model.confirm()
+    try await waitUntil { !model.busy }
+    #expect(model.state.mode == .all && model.pending == nil && activities.hidden == [])
+  }
+
   @Test func perAppChoicesSurviveGlobalModeAndLoginItemIsRemoved() async throws {
     let model = try await open()
     model.setLaunchAtLogin(true)
@@ -318,7 +351,12 @@ final class PanelModelTests {
     try activities.write(clients: ["bundle:new"], hidden: [])
     let reopened = makeModel()
     reopened.choose(.apps)
-    reopened.confirm()
+    #expect(reopened.showingApps && !reopened.choosing && reopened.state.mode == .all)
+    reopened.showingApps = false
+    reopened.dismissActivityApps()
+    #expect(reopened.pending == nil && reopened.state.mode == .all)
+    #expect(try reopened.settings.menu.isHidden())
+    reopened.choose(.apps)
     reopened.openActivityApps()
     try await waitUntil { reopened.activityApps != nil }
     #expect(reopened.selection == ["example"])
@@ -410,6 +448,7 @@ final class PanelModelTests {
     model.confirm()
     try await waitUntil { !model.busy }
     #expect(model.error != nil && model.state.mode == .apps)
+    #expect(model.pending == nil && !model.choosing)
     #expect(try !model.settings.menu.isHidden())
     #expect(activities.hidden == ["example"] && model.monitoring)
   }
@@ -423,7 +462,7 @@ final class PanelModelTests {
     model.confirm()
     try await waitUntil { !model.busy }
     model.cancel()
-    #expect(!model.enabled && !model.expanded && activities.hidden == ["manual"])
+    #expect(!model.enabled && !model.choosing && activities.hidden == ["manual"])
     model.setEnabled(true)
     #expect(!model.busy && model.pending == .all)
     #expect(try !model.settings.menu.isHidden())

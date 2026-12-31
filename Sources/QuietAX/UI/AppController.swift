@@ -13,6 +13,7 @@ final class Controller: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMen
   private lazy var menu = MainMenu(updater: updates?.updater)
   private var languageObservation: AnyCancellable?
   private var operationObservation: AnyCancellable?
+  private var modeObservation: AnyCancellable?
 
   init(model: PanelModel) {
     self.model = model
@@ -47,6 +48,11 @@ final class Controller: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMen
     languageObservation = model.$language.dropFirst().sink { [weak self] _ in
       self?.installMenu()
     }
+    modeObservation = model.$pending.filter { $0 == .all }.receive(on: DispatchQueue.main)
+      .sink { [weak self] _ in
+        guard let self, model.state.mode == .apps, model.pending == .all else { return }
+        confirmHideAll()
+      }
     operationObservation = model.$busy.dropFirst().filter { !$0 }.receive(on: DispatchQueue.main)
       .sink { [weak self] _ in
         guard let self, !self.window.isVisible, !self.window.isMiniaturized,
@@ -55,6 +61,40 @@ final class Controller: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMen
         self.show()
       }
     if !launchedAtLogin { show() }
+  }
+
+  private func confirmHideAll() {
+    let alert = NSAlert()
+    alert.alertStyle = .informational
+    alert.messageText = L("Switch to Hide All?")
+    if model.conflicts.isEmpty {
+      alert.informativeText =
+        model.launchAtLogin
+        ? L(
+          "Alerts for new and untrusted apps will also be hidden. Your app choices will be saved and Launch at Login will turn off."
+        )
+        : L(
+          "Alerts for new and untrusted apps will also be hidden. Your app choices will be saved.")
+      alert.addButton(
+        withTitle: model.settings.menu.grant.isActive ? L("Hide All") : L("Allow & Hide…"))
+    } else {
+      alert.informativeText = L(
+        "Turn Live Activities back on temporarily to avoid the small icon? Your choices will be restored."
+      )
+      alert.addButton(withTitle: L("Restore & Hide…"))
+    }
+    alert.addButton(withTitle: L("Cancel")).keyEquivalent = "\u{1b}"
+    // An automatic icon hide can start while this sheet is open.
+    let availability = model.$busy.map { !$0 }.assign(to: \.isEnabled, on: alert.buttons[0])
+    alert.beginSheetModal(for: window) { [weak self] response in
+      availability.cancel()
+      guard let self else { return }
+      if response == .alertFirstButtonReturn {
+        model.confirm()
+      } else {
+        model.cancel()
+      }
+    }
   }
 
   @objc private func recheck(_ sender: Any?) {

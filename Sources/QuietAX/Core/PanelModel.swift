@@ -9,7 +9,6 @@ final class PanelModel: ObservableObject {
   @Published private(set) var state = HidingState()
   @Published private(set) var settingsUnavailable = false
   @Published private(set) var pending: HidingMode?
-  @Published private(set) var expanded = false
   @Published private(set) var requestingIcon = false
   @Published private(set) var conflicts = Set<String>()
   @Published private(set) var busy = false
@@ -25,7 +24,7 @@ final class PanelModel: ObservableObject {
   let preferences: ControlCenterPreferences
   let settings: HidingSettings
   var monitoring: Bool { coordinator.monitoring }
-  var choosing: Bool { pending != nil || requestingIcon }
+  var choosing: Bool { (state.mode == .off && pending != nil) || requestingIcon }
   var enabled: Bool { state.mode != .off || pending != nil }
   var autoHideEnabled: Bool { state.autoHide || requestingIcon }
   var shouldLaunchAtLogin: Bool {
@@ -108,20 +107,18 @@ final class PanelModel: ObservableObject {
     refreshLoginItem()
   }
 
-  func toggleOptions() {
-    expanded.toggle()
-  }
-
   func choose(_ mode: HidingMode) {
     guard !busy, !quitting, !settingsUnavailable else { return }
     cancel()
     guard mode != state.mode else { return }
-    expanded = true
-    pending = mode
+    if state.mode == .all && mode == .apps {
+      showingApps = true
+    } else {
+      pending = mode
+    }
   }
 
   func cancel() {
-    expanded = false
     pending = nil
     requestingIcon = false
     conflicts = []
@@ -161,6 +158,7 @@ final class PanelModel: ObservableObject {
     } else if pending == .apps {
       showingApps = true
     } else if pending == .all {
+      if state.mode == .apps { pending = nil }
       change(to: .all)
     }
   }
@@ -307,6 +305,7 @@ final class PanelModel: ObservableObject {
     if case .failure(let failure) = result {
       if let conflict = failure as? ActivityConflict {
         conflicts = conflict.clients
+        pending = .all
       } else {
         error = failure.localizedDescription
       }
